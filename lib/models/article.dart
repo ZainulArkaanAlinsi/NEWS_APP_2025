@@ -106,10 +106,7 @@ class Source {
   final String? id;
   final String name;
 
-  Source({
-    this.id,
-    required this.name,
-  });
+  Source({this.id, required this.name});
 
   factory Source.fromJson(Map<String, dynamic> json) {
     return Source(
@@ -119,10 +116,7 @@ class Source {
   }
 
   Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'name': name,
-    };
+    return {'id': id, 'name': name};
   }
 
   @override
@@ -135,6 +129,12 @@ class Source {
 
   @override
   int get hashCode => id.hashCode ^ name.hashCode;
+
+  toLowerCase() {}
+
+  String toUpperCase() {
+    return name.toUpperCase();
+  }
 }
 
 // Model untuk response API
@@ -153,8 +153,11 @@ class NewsResponse {
     return NewsResponse(
       status: json['status']?.toString(),
       totalResults: json['totalResults'] as int? ?? 0,
-      articles: (json['articles'] as List<dynamic>?)
-              ?.map((article) => Article.fromJson(article as Map<String, dynamic>))
+      articles:
+          (json['articles'] as List<dynamic>?)
+              ?.map(
+                (article) => Article.fromJson(article as Map<String, dynamic>),
+              )
               .toList() ??
           [],
     );

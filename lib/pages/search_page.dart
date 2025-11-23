@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:zernews/controllers/search_page_controller.dart';
 import '../controllers/news_controller.dart';
 import '../controllers/theme_controller.dart';
 import '../widgets/news_card.dart';
@@ -9,8 +10,9 @@ class SearchPage extends StatefulWidget {
   State<SearchPage> createState() => _SearchPageState();
 }
 
-class _SearchPageState extends State<SearchPage> with SingleTickerProviderStateMixin {
-  final SearchController searchController = Get.put(SearchController());
+class _SearchPageState extends State<SearchPage>
+    with SingleTickerProviderStateMixin {
+  final SearchPageController searchController = Get.put(SearchPageController());
   final NewsController newsController = Get.find<NewsController>();
   final ThemeController themeController = Get.find<ThemeController>();
 
@@ -22,33 +24,26 @@ class _SearchPageState extends State<SearchPage> with SingleTickerProviderStateM
   static const Color primaryColor = Color(0xFFFF6B6B);
   static const Color secondaryColor = Color(0xFF4ECDC4);
   static const Color accentColor = Color(0xFFFFD166);
-  static const Color darkBlue = Color(0xFF1A1F38);
 
   @override
   void initState() {
     super.initState();
-    
+
     _animationController = AnimationController(
       duration: const Duration(milliseconds: 800),
       vsync: this,
     );
-    
+
     _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _animationController,
-        curve: Curves.easeOutCubic,
-      ),
+      CurvedAnimation(parent: _animationController, curve: Curves.easeOutCubic),
     );
-    
+
     _slideAnimation = Tween<double>(begin: 30.0, end: 0.0).animate(
-      CurvedAnimation(
-        parent: _animationController,
-        curve: Curves.easeOutBack,
-      ),
+      CurvedAnimation(parent: _animationController, curve: Curves.easeOutBack),
     );
-    
+
     _animationController.forward();
-    
+
     // Request focus setelah animasi dimulai
     Future.delayed(const Duration(milliseconds: 300), () {
       searchController.searchFocusNode.requestFocus();
@@ -64,7 +59,7 @@ class _SearchPageState extends State<SearchPage> with SingleTickerProviderStateM
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: darkBlue,
+      backgroundColor: Theme.of(context).colorScheme.background,
       body: SafeArea(
         child: Column(
           children: [
@@ -90,23 +85,22 @@ class _SearchPageState extends State<SearchPage> with SingleTickerProviderStateM
     );
   }
 
-  // ====================================================================
-  // 🎨 SEARCH HEADER dengan Glass Morphism
-  // ====================================================================
-
   Widget _buildSearchHeader(BuildContext context) {
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = Theme.of(context).colorScheme.surface;
+    final textColor = Theme.of(context).colorScheme.onSurface;
+
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.05),
+        color: bgColor,
         borderRadius: const BorderRadius.only(
           bottomLeft: Radius.circular(24),
           bottomRight: Radius.circular(24),
         ),
-        border: Border.all(color: Colors.white.withOpacity(0.1)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.3),
+            color: Colors.black.withOpacity(0.1),
             blurRadius: 20,
             offset: const Offset(0, 10),
           ),
@@ -118,19 +112,25 @@ class _SearchPageState extends State<SearchPage> with SingleTickerProviderStateM
           _buildGlassButton(
             onTap: () => Get.back(),
             icon: Icons.arrow_back_rounded,
+            context: context,
           ),
           const SizedBox(width: 16),
-          
+
           // Search Field
           Expanded(
             child: Container(
               height: 56,
               decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [
-                    Colors.white.withOpacity(0.1),
-                    Colors.white.withOpacity(0.05),
-                  ],
+                  colors: isDarkMode
+                      ? [
+                          Colors.white.withOpacity(0.1),
+                          Colors.white.withOpacity(0.05),
+                        ]
+                      : [
+                          Colors.white.withOpacity(0.8),
+                          Colors.white.withOpacity(0.6),
+                        ],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
@@ -140,38 +140,45 @@ class _SearchPageState extends State<SearchPage> with SingleTickerProviderStateM
               child: Row(
                 children: [
                   const SizedBox(width: 16),
-                  Icon(Icons.search_rounded, 
-                      color: Colors.white.withOpacity(0.7), 
-                      size: 24),
+                  Icon(
+                    Icons.search_rounded,
+                    color: textColor.withOpacity(0.7),
+                    size: 24,
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: TextField(
                       controller: searchController.searchTextController,
                       focusNode: searchController.searchFocusNode,
                       style: TextStyle(
-                        color: Colors.white,
+                        color: textColor,
                         fontSize: 16,
                         fontWeight: FontWeight.w500,
                       ),
                       decoration: InputDecoration(
                         hintText: 'Search news, topics, or stories...',
                         hintStyle: TextStyle(
-                          color: Colors.white.withOpacity(0.5),
+                          color: textColor.withOpacity(0.5),
                           fontSize: 16,
                         ),
                         border: InputBorder.none,
                         contentPadding: EdgeInsets.zero,
                       ),
-                      onSubmitted: (value) => searchController.performSearch(value),
+                      onSubmitted: (value) =>
+                          searchController.performSearch(value),
                     ),
                   ),
-                  Obx(() => searchController.searchTextController.text.isNotEmpty
-                      ? IconButton(
-                          icon: Icon(Icons.clear_rounded, 
-                                color: Colors.white.withOpacity(0.7)),
-                          onPressed: searchController.clearSearch,
-                        )
-                      : const SizedBox()),
+                  Obx(
+                    () => searchController.searchTextController.text.isNotEmpty
+                        ? IconButton(
+                            icon: Icon(
+                              Icons.clear_rounded,
+                              color: textColor.withOpacity(0.7),
+                            ),
+                            onPressed: searchController.clearSearch,
+                          )
+                        : const SizedBox(),
+                  ),
                   const SizedBox(width: 8),
                 ],
               ),
@@ -185,95 +192,134 @@ class _SearchPageState extends State<SearchPage> with SingleTickerProviderStateM
   Widget _buildGlassButton({
     required VoidCallback onTap,
     required IconData icon,
+    required BuildContext context,
   }) {
-    return Container(
-      width: 50,
-      height: 50,
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withOpacity(0.2)),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 50,
+        height: 50,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: isDarkMode
+                ? [
+                    Colors.white.withOpacity(0.1),
+                    Colors.white.withOpacity(0.05),
+                  ]
+                : [
+                    Colors.white.withOpacity(0.8),
+                    Colors.white.withOpacity(0.6),
+                  ],
+          ),
           borderRadius: BorderRadius.circular(16),
-          onTap: () {
-            onTap();
-          },
-          child: Icon(icon, color: Colors.white, size: 24),
+          border: Border.all(color: Colors.white.withOpacity(0.2)),
+        ),
+        child: Icon(
+          icon,
+          color: Theme.of(context).colorScheme.onSurface,
+          size: 24,
         ),
       ),
     );
   }
 
-  // ====================================================================
-  // 📱 SEARCH BODY dengan GetX Reactive
-  // ====================================================================
-
   Widget _buildSearchBody(BuildContext context) {
     return Obx(() {
-      if (newsController.isLoading.value) {
-        return _buildLoadingState();
+      final isLoading = newsController.isLoading.value;
+      final searchQuery = searchController.searchTextController.text;
+
+      if (isLoading) {
+        return _buildLoadingState(context);
       }
 
-      if (searchController.searchTextController.text.isEmpty) {
-        return _buildInitialState();
+      if (searchQuery.isEmpty) {
+        return _buildInitialState(context);
       }
 
       if (newsController.articles.isEmpty) {
-        return _buildEmptyState();
+        return _buildEmptyState(context);
       }
 
-      return _buildSearchResults();
+      return _buildSearchResults(context);
     });
   }
 
-  Widget _buildInitialState() {
+  Widget _buildInitialState(BuildContext context) {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildSectionTitle('🔥 Trending Searches'),
+          _buildSectionTitle('🔥 Trending Searches', context),
           const SizedBox(height: 16),
-          _buildTrendingSearches(),
+          _buildTrendingSearches(context),
           const SizedBox(height: 32),
-          Obx(() => searchController.recentSearches.isNotEmpty
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildSectionTitle('🕒 Recent Searches'),
-                    const SizedBox(height: 16),
-                    _buildRecentSearches(),
-                  ],
-                )
-              : const SizedBox()),
+          Obx(
+            () => searchController.recentSearches.isNotEmpty
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildSectionTitle('🕒 Recent Searches', context),
+                      const SizedBox(height: 16),
+                      _buildRecentSearches(context),
+                    ],
+                  )
+                : const SizedBox(),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildSectionTitle(String title) {
+  Widget _buildSectionTitle(String title, BuildContext context) {
     return Text(
       title,
       style: TextStyle(
         fontSize: 20,
         fontWeight: FontWeight.w800,
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.onSurface,
         letterSpacing: -0.5,
       ),
     );
   }
 
-  Widget _buildTrendingSearches() {
+  Widget _buildTrendingSearches(BuildContext context) {
+    final _ = Theme.of(context).colorScheme.onSurface;
     final trendingTopics = [
-      {'icon': Icons.trending_up_rounded', 'text': 'Technology', 'color': primaryColor},
-      {'icon': Icons.currency_bitcoin_rounded', 'text': 'Crypto', 'color': secondaryColor},
-      {'icon': Icons.health_and_safety_rounded', 'text': 'Health', 'color': accentColor},
-      {'icon': Icons.sports_esports_rounded', 'text': 'Gaming', 'color': Colors.purpleAccent},
-      {'icon': Icons.business_rounded', 'text': 'Business', 'color': Colors.blueAccent},
-      {'icon': Icons.science_rounded', 'text': 'Science', 'color': Colors.greenAccent},
+      {
+        'icon': Icons.trending_up_rounded,
+        'text': 'Technology',
+        'color': primaryColor,
+      },
+      {
+        'icon': Icons.currency_bitcoin_rounded,
+        'text': 'Crypto',
+        'color': secondaryColor,
+      },
+      {
+        'icon': Icons.health_and_safety_rounded,
+        'text': 'Health',
+        'color': accentColor,
+      },
+      {
+        'icon': Icons.sports_esports_rounded,
+        'text': 'Gaming',
+        'color': Colors.purpleAccent,
+      },
+      {
+        'icon': Icons.business_rounded,
+        'text': 'Business',
+        'color': Colors.blueAccent,
+      },
+      {
+        'icon': Icons.science_rounded,
+        'text': 'Science',
+        'color': Colors.greenAccent,
+      },
     ];
 
     return Wrap(
@@ -284,6 +330,7 @@ class _SearchPageState extends State<SearchPage> with SingleTickerProviderStateM
           icon: topic['icon'] as IconData,
           text: topic['text'] as String,
           color: topic['color'] as Color,
+          context: context,
         );
       }).toList(),
     );
@@ -293,7 +340,10 @@ class _SearchPageState extends State<SearchPage> with SingleTickerProviderStateM
     required IconData icon,
     required String text,
     required Color color,
+    required BuildContext context,
   }) {
+    final textColor = Theme.of(context).colorScheme.onSurface;
+
     return Container(
       decoration: BoxDecoration(
         color: color.withOpacity(0.15),
@@ -315,7 +365,7 @@ class _SearchPageState extends State<SearchPage> with SingleTickerProviderStateM
                 Text(
                   text,
                   style: TextStyle(
-                    color: Colors.white,
+                    color: textColor,
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                   ),
@@ -328,21 +378,33 @@ class _SearchPageState extends State<SearchPage> with SingleTickerProviderStateM
     );
   }
 
-  Widget _buildRecentSearches() {
+  Widget _buildRecentSearches(BuildContext context) {
+    final _ = Theme.of(context).colorScheme.onSurface;
+    final _ = Theme.of(context).colorScheme.surface;
+
     return Column(
       children: searchController.recentSearches.map((search) {
-        return _buildRecentSearchItem(search);
+        return _buildRecentSearchItem(search, context);
       }).toList(),
     );
   }
 
-  Widget _buildRecentSearchItem(String search) {
+  Widget _buildRecentSearchItem(String search, BuildContext context) {
+    final textColor = Theme.of(context).colorScheme.onSurface;
+    final bgColor = Theme.of(context).colorScheme.surface;
+
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.05),
+        color: bgColor,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withOpacity(0.1)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Material(
         color: Colors.transparent,
@@ -353,24 +415,28 @@ class _SearchPageState extends State<SearchPage> with SingleTickerProviderStateM
             padding: const EdgeInsets.all(16),
             child: Row(
               children: [
-                Icon(Icons.history_rounded, 
-                    color: Colors.white.withOpacity(0.6), 
-                    size: 20),
+                Icon(
+                  Icons.history_rounded,
+                  color: textColor.withOpacity(0.6),
+                  size: 20,
+                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     search,
                     style: TextStyle(
-                      color: Colors.white,
+                      color: textColor,
                       fontSize: 16,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
                 ),
                 IconButton(
-                  icon: Icon(Icons.close_rounded, 
-                        color: Colors.white.withOpacity(0.4), 
-                        size: 18),
+                  icon: Icon(
+                    Icons.close_rounded,
+                    color: textColor.withOpacity(0.4),
+                    size: 18,
+                  ),
                   onPressed: () => searchController.removeRecentSearch(search),
                 ),
               ],
@@ -381,7 +447,9 @@ class _SearchPageState extends State<SearchPage> with SingleTickerProviderStateM
     );
   }
 
-  Widget _buildLoadingState() {
+  Widget _buildLoadingState(BuildContext context) {
+    final textColor = Theme.of(context).colorScheme.onSurface;
+
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -403,17 +471,14 @@ class _SearchPageState extends State<SearchPage> with SingleTickerProviderStateM
             'Searching...',
             style: TextStyle(
               fontSize: 18,
-              color: Colors.white,
+              color: textColor,
               fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 8),
           Text(
             'Looking for "${searchController.searchTextController.text}"',
-            style: TextStyle(
-              fontSize: 14,
-              color: Colors.white.withOpacity(0.7),
-            ),
+            style: TextStyle(fontSize: 14, color: textColor.withOpacity(0.7)),
             textAlign: TextAlign.center,
           ),
         ],
@@ -421,7 +486,10 @@ class _SearchPageState extends State<SearchPage> with SingleTickerProviderStateM
     );
   }
 
-  Widget _buildEmptyState() {
+  Widget _buildEmptyState(BuildContext context) {
+    final textColor = Theme.of(context).colorScheme.onSurface;
+    final bgColor = Theme.of(context).colorScheme.surface;
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
@@ -432,14 +500,20 @@ class _SearchPageState extends State<SearchPage> with SingleTickerProviderStateM
               width: 120,
               height: 120,
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.05),
+                color: bgColor,
                 shape: BoxShape.circle,
-                border: Border.all(color: Colors.white.withOpacity(0.1)),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.1),
+                    blurRadius: 10,
+                    offset: const Offset(0, 5),
+                  ),
+                ],
               ),
               child: Icon(
                 Icons.search_off_rounded,
                 size: 50,
-                color: Colors.white.withOpacity(0.5),
+                color: textColor.withOpacity(0.5),
               ),
             ),
             const SizedBox(height: 24),
@@ -448,7 +522,7 @@ class _SearchPageState extends State<SearchPage> with SingleTickerProviderStateM
               style: TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.w800,
-                color: Colors.white,
+                color: textColor,
               ),
             ),
             const SizedBox(height: 12),
@@ -457,7 +531,7 @@ class _SearchPageState extends State<SearchPage> with SingleTickerProviderStateM
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 16,
-                color: Colors.white.withOpacity(0.7),
+                color: textColor.withOpacity(0.7),
                 height: 1.5,
               ),
             ),
@@ -482,7 +556,7 @@ class _SearchPageState extends State<SearchPage> with SingleTickerProviderStateM
                 color: Colors.transparent,
                 child: InkWell(
                   borderRadius: BorderRadius.circular(16),
-                  onPressed: searchController.clearSearch,
+                  onTap: searchController.clearSearch,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 24,
@@ -491,7 +565,7 @@ class _SearchPageState extends State<SearchPage> with SingleTickerProviderStateM
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.explore_rounded, color: Colors.white),
+                        const Icon(Icons.explore_rounded, color: Colors.white),
                         const SizedBox(width: 12),
                         Text(
                           'Browse Trending Topics',
@@ -513,16 +587,19 @@ class _SearchPageState extends State<SearchPage> with SingleTickerProviderStateM
     );
   }
 
-  Widget _buildSearchResults() {
+  Widget _buildSearchResults(BuildContext context) {
+    final textColor = Theme.of(context).colorScheme.onSurface;
+    final bgColor = Theme.of(context).colorScheme.surface;
+
     return Column(
       children: [
         // Header Results
         Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.05),
+            color: bgColor,
             border: Border(
-              bottom: BorderSide(color: Colors.white.withOpacity(0.1)),
+              bottom: BorderSide(color: textColor.withOpacity(0.1)),
             ),
           ),
           child: Row(
@@ -531,27 +608,33 @@ class _SearchPageState extends State<SearchPage> with SingleTickerProviderStateM
               Text(
                 '${newsController.articles.length} results found',
                 style: TextStyle(
-                  color: Colors.white,
+                  color: textColor,
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.1),
+                  color: bgColor,
                   borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: textColor.withOpacity(0.1)),
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.sort_rounded, 
-                         color: Colors.white.withOpacity(0.7), 
-                         size: 16),
+                    Icon(
+                      Icons.sort_rounded,
+                      color: textColor.withOpacity(0.7),
+                      size: 16,
+                    ),
                     const SizedBox(width: 6),
                     Text(
                       'Relevance',
                       style: TextStyle(
-                        color: Colors.white.withOpacity(0.7),
+                        color: textColor.withOpacity(0.7),
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                       ),
@@ -562,7 +645,7 @@ class _SearchPageState extends State<SearchPage> with SingleTickerProviderStateM
             ],
           ),
         ),
-        
+
         // Results List
         Expanded(
           child: ListView.builder(
@@ -582,63 +665,5 @@ class _SearchPageState extends State<SearchPage> with SingleTickerProviderStateM
         ),
       ],
     );
-  }
-}
-
-class SearchController extends GetxController {
-  final TextEditingController searchTextController = TextEditingController();
-  final FocusNode searchFocusNode = FocusNode();
-  
-  final RxList<String> recentSearches = <String>[].obs;
-  final RxBool isLoading = false.obs;
-
-  @override
-  void onInit() {
-    super.onInit();
-    // Load recent searches dari local storage
-    _loadRecentSearches();
-  }
-
-  void _loadRecentSearches() {
-    // Simulasi loading recent searches
-    recentSearches.assignAll(['Technology', 'Flutter', 'AI', 'Startup']);
-  }
-
-  void performSearch(String query) {
-    final trimmedQuery = query.trim();
-    if (trimmedQuery.isEmpty) return;
-
-    searchTextController.text = trimmedQuery;
-    
-    // Add to recent searches
-    if (!recentSearches.contains(trimmedQuery)) {
-      recentSearches.insert(0, trimmedQuery);
-      if (recentSearches.length > 8) {
-        recentSearches.removeLast();
-      }
-    }
-
-    // Perform search using NewsController
-    final newsController = Get.find<NewsController>();
-    newsController.searchNews(trimmedQuery);
-    
-    searchFocusNode.unfocus();
-  }
-
-  void clearSearch() {
-    searchTextController.clear();
-    searchFocusNode.requestFocus();
-    Get.find<NewsController>().clearSearch();
-  }
-
-  void removeRecentSearch(String search) {
-    recentSearches.remove(search);
-  }
-
-  @override
-  void onClose() {
-    searchTextController.dispose();
-    searchFocusNode.dispose();
-    super.onClose();
   }
 }

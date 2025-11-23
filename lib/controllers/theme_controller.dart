@@ -10,6 +10,9 @@ class ThemeController extends GetxController {
   final _themeKey = 'isDarkMode';
   final _systemThemeKey = 'systemTheme';
 
+  // Tambahkan themeMode sebagai Rx<ThemeMode>
+  var themeMode = ThemeMode.system.obs;
+
   @override
   void onInit() {
     super.onInit();
@@ -31,11 +34,21 @@ class ThemeController extends GetxController {
         systemTheme.value = storedSystemTheme;
       }
 
-      // Apply the theme
-      _applyTheme();
+      // Update themeMode berdasarkan preferences
+      _updateThemeMode();
     } catch (e) {
       print('Error loading theme preferences: $e');
     }
+  }
+
+  // Update themeMode value
+  void _updateThemeMode() {
+    if (systemTheme.value) {
+      themeMode.value = ThemeMode.system;
+    } else {
+      themeMode.value = isDarkMode.value ? ThemeMode.dark : ThemeMode.light;
+    }
+    _applyTheme();
   }
 
   // Save theme preferences to storage
@@ -63,9 +76,8 @@ class ThemeController extends GetxController {
   void toggleTheme() {
     isDarkMode.value = !isDarkMode.value;
     systemTheme.value = false; // Disable system theme when manually toggling
-    _applyTheme();
+    _updateThemeMode();
     _saveThemePreferences();
-
     _showThemeChangeSnackbar();
   }
 
@@ -73,14 +85,14 @@ class ThemeController extends GetxController {
   void setTheme(bool darkMode, {bool useSystemTheme = false}) {
     isDarkMode.value = darkMode;
     systemTheme.value = useSystemTheme;
-    _applyTheme();
+    _updateThemeMode();
     _saveThemePreferences();
   }
 
   // Enable system theme
   void enableSystemTheme() {
     systemTheme.value = true;
-    _applyTheme();
+    _updateThemeMode();
     _saveThemePreferences();
 
     Get.snackbar(
@@ -96,7 +108,7 @@ class ThemeController extends GetxController {
   // Disable system theme and use current selection
   void disableSystemTheme() {
     systemTheme.value = false;
-    _applyTheme();
+    _updateThemeMode();
     _saveThemePreferences();
   }
 
@@ -145,7 +157,7 @@ class ThemeController extends GetxController {
   // Reset to default theme (system theme)
   void resetToDefault() {
     systemTheme.value = true;
-    _applyTheme();
+    _updateThemeMode();
     _saveThemePreferences();
 
     Get.snackbar(
@@ -165,6 +177,8 @@ class ThemeController extends GetxController {
       'isFollowingSystem': systemTheme.value,
     };
   }
+
+  // HAPUS BARIS INI: get themeMode => null;
 
   // Clean up
   @override

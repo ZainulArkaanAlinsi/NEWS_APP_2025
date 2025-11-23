@@ -34,10 +34,6 @@ class LatestStoriesPage extends StatelessWidget {
     );
   }
 
-  // ====================================================================
-  // 🎨 CREATIVE APP BAR dengan GetX Reactive
-  // ====================================================================
-
   SliverAppBar _buildCreativeAppBar(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
     final isTablet = screenWidth > 600;
@@ -248,10 +244,6 @@ class LatestStoriesPage extends StatelessWidget {
     );
   }
 
-  // ====================================================================
-  // 📱 CONTENT SECTION dengan GetX Reactive
-  // ====================================================================
-
   Widget _buildContentSection() {
     return Obx(() {
       if (newsController.isLoading.value && newsController.articles.isEmpty) {
@@ -338,10 +330,6 @@ class LatestStoriesPage extends StatelessWidget {
     );
   }
 
-  // ====================================================================
-  // ⏳ LOADING STATE
-  // ====================================================================
-
   Widget _buildCreativeShimmerLoading() {
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -425,10 +413,6 @@ class LatestStoriesPage extends StatelessWidget {
       ),
     );
   }
-
-  // ====================================================================
-  // 🎭 EMPTY STATE
-  // ====================================================================
 
   Widget _buildCreativeEmptyState() {
     return SliverToBoxAdapter(
@@ -613,10 +597,6 @@ class LatestStoriesPage extends StatelessWidget {
       },
     );
   }
-
-  // ====================================================================
-  // 🔧 UTILITY FUNCTIONS dengan GetX
-  // ====================================================================
 
   Future<void> _handleRefresh() async {
     HapticFeedback.lightImpact();

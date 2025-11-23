@@ -9,8 +9,6 @@ class NewsCard extends StatelessWidget {
   final bool showFavoriteButton;
   final bool isGrid;
 
-  final NewsController controller = Get.find<NewsController>();
-
   NewsCard({
     Key? key,
     required this.article,
@@ -18,46 +16,137 @@ class NewsCard extends StatelessWidget {
     required this.isGrid,
   }) : super(key: key);
 
-  @override
-  Widget build(BuildContext context) {
-    if (isGrid) {
-      return _buildGridCard(context);
-    } else {
-      return _buildListCard(context);
-    }
+  void _navigateToDetail(BuildContext context) {
+    Get.to(() => DetailPage(article: article));
   }
 
-  Widget _buildListCard(BuildContext context) {
+  Widget _buildImageContent(BuildContext context, double size) {
+    return article.urlToImage != null && article.urlToImage!.isNotEmpty
+        ? Image.network(
+            article.urlToImage!,
+            width: size,
+            height: size,
+            fit: BoxFit.cover,
+            errorBuilder: (context, error, stackTrace) {
+              return Container(
+                width: size,
+                height: size,
+                color: Colors.grey.shade300,
+                child: Icon(
+                  Icons.broken_image_rounded,
+                  color: Colors.grey.shade500,
+                ),
+              );
+            },
+            loadingBuilder: (context, child, loadingProgress) {
+              if (loadingProgress == null) return child;
+              return Container(
+                width: size,
+                height: size,
+                color: Colors.grey.shade300,
+                child: Center(
+                  child: CircularProgressIndicator(
+                    value: loadingProgress.expectedTotalBytes != null
+                        ? loadingProgress.cumulativeBytesLoaded /
+                              loadingProgress.expectedTotalBytes!
+                        : null,
+                  ),
+                ),
+              );
+            },
+          )
+        : Container(
+            width: size,
+            height: size,
+            color: Colors.grey.shade300,
+            child: Icon(Icons.article_rounded, color: Colors.grey.shade500),
+          );
+  }
+
+  Widget _buildFooterSection(
+    BuildContext context,
+    bool isTablet,
+    bool isDesktop,
+  ) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          _formatDate(article.publishedAt),
+          style: TextStyle(
+            fontSize: isDesktop ? 12 : (isTablet ? 11 : 10),
+            color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+          ),
+        ),
+        if (showFavoriteButton) _buildFavoriteButton(),
+      ],
+    );
+  }
+
+  Widget _buildFavoriteButton() {
+    return GetBuilder<NewsController>(
+      builder: (newsController) {
+        final isFavorite = newsController.isFavorite(article);
+        return IconButton(
+          icon: Icon(
+            isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+            color: isFavorite ? Colors.red : Colors.grey,
+            size: 20,
+          ),
+          onPressed: () {
+            newsController.toggleFavorite(article);
+          },
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isTablet = MediaQuery.of(context).size.width > 600;
+    final isDesktop = MediaQuery.of(context).size.width > 1200;
+
+    return isGrid
+        ? _buildGridCard(context, isTablet, isDesktop)
+        : _buildListCard(context, isTablet, isDesktop);
+  }
+
+  Widget _buildListCard(BuildContext context, bool isTablet, bool isDesktop) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: EdgeInsets.only(bottom: isDesktop ? 20 : (isTablet ? 18 : 16)),
       decoration: BoxDecoration(
         color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(
+          isDesktop ? 20 : (isTablet ? 18 : 16),
+        ),
         boxShadow: [
           BoxShadow(
-            color: Theme.of(context).shadowColor.withOpacity(0.08),
-            blurRadius: 10,
-            offset: const Offset(0, 5),
+            color: Theme.of(context).shadowColor.withOpacity(0.1),
+            blurRadius: isDesktop ? 16 : (isTablet ? 14 : 12),
+            offset: const Offset(0, 4),
           ),
         ],
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          onTap: () => Get.to(
-            () => DetailPage(article: article),
-            transition: Transition.fadeIn,
-            duration: const Duration(milliseconds: 300),
+          onTap: () => _navigateToDetail(context),
+          borderRadius: BorderRadius.circular(
+            isDesktop ? 20 : (isTablet ? 18 : 16),
           ),
-          borderRadius: BorderRadius.circular(16),
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.all(isDesktop ? 20 : (isTablet ? 18 : 16)),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildImageSection(context),
-                const SizedBox(width: 16),
-                _buildContentSection(context),
+                _buildImageSection(
+                  context,
+                  isDesktop ? 120 : (isTablet ? 110 : 100),
+                ),
+                SizedBox(width: isDesktop ? 20 : (isTablet ? 18 : 16)),
+                Expanded(
+                  child: _buildContentSection(context, isTablet, isDesktop),
+                ),
               ],
             ),
           ),
@@ -66,36 +155,36 @@ class NewsCard extends StatelessWidget {
     );
   }
 
-  Widget _buildGridCard(BuildContext context) {
+  Widget _buildGridCard(BuildContext context, bool isTablet, bool isDesktop) {
     return Container(
-      margin: const EdgeInsets.all(8),
+      margin: EdgeInsets.all(isDesktop ? 12 : (isTablet ? 10 : 8)),
       decoration: BoxDecoration(
         color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(
+          isDesktop ? 20 : (isTablet ? 18 : 16),
+        ),
         boxShadow: [
           BoxShadow(
-            color: Theme.of(context).shadowColor.withOpacity(0.08),
-            blurRadius: 10,
-            offset: const Offset(0, 5),
+            color: Theme.of(context).shadowColor.withOpacity(0.1),
+            blurRadius: isDesktop ? 16 : (isTablet ? 14 : 12),
+            offset: const Offset(0, 4),
           ),
         ],
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          onTap: () => Get.to(
-            () => DetailPage(article: article),
-            transition: Transition.fadeIn,
-            duration: const Duration(milliseconds: 300),
+          onTap: () => _navigateToDetail(context),
+          borderRadius: BorderRadius.circular(
+            isDesktop ? 20 : (isTablet ? 18 : 16),
           ),
-          borderRadius: BorderRadius.circular(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildGridImageSection(context),
+              _buildGridImageSection(context, isTablet, isDesktop),
               Padding(
-                padding: const EdgeInsets.all(12),
-                child: _buildGridContentSection(context),
+                padding: EdgeInsets.all(isDesktop ? 16 : (isTablet ? 14 : 12)),
+                child: _buildContentSection(context, isTablet, isDesktop),
               ),
             ],
           ),
@@ -104,143 +193,96 @@ class NewsCard extends StatelessWidget {
     );
   }
 
-  Widget _buildImageSection(BuildContext context) {
-    const double imageSize = 100;
-
+  Widget _buildImageSection(BuildContext context, double size) {
     return Hero(
       tag: 'news_image_${article.url}',
       child: Container(
-        width: imageSize,
-        height: imageSize,
+        width: size,
+        height: size,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          color: Theme.of(context).colorScheme.surfaceVariant,
+          borderRadius: BorderRadius.circular(isGrid ? 0 : 12),
+          color: Theme.of(context).colorScheme.surfaceVariant.withOpacity(0.3),
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(12),
-          child: article.urlToImage != null && article.urlToImage!.isNotEmpty
-              ? Image.network(
-                  article.urlToImage!,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) {
-                    return _buildImagePlaceholder(context, imageSize);
-                  },
-                  loadingBuilder: (context, child, loadingProgress) {
-                    if (loadingProgress == null) return child;
-                    return _buildImagePlaceholder(context, imageSize);
-                  },
-                )
-              : _buildImagePlaceholder(context, imageSize),
+          borderRadius: BorderRadius.circular(isGrid ? 0 : 12),
+          child: _buildImageContent(context, size),
         ),
       ),
     );
   }
 
-  Widget _buildGridImageSection(BuildContext context) {
+  Widget _buildGridImageSection(
+    BuildContext context,
+    bool isTablet,
+    bool isDesktop,
+  ) {
     return Hero(
       tag: 'news_image_${article.url}',
       child: Container(
         width: double.infinity,
-        height: 150,
+        height: isDesktop ? 180 : (isTablet ? 160 : 140),
         decoration: BoxDecoration(
           borderRadius: const BorderRadius.only(
             topLeft: Radius.circular(16),
             topRight: Radius.circular(16),
           ),
-          color: Theme.of(context).colorScheme.surfaceVariant,
+          color: Theme.of(context).colorScheme.surfaceVariant.withOpacity(0.3),
         ),
         child: ClipRRect(
           borderRadius: const BorderRadius.only(
             topLeft: Radius.circular(16),
             topRight: Radius.circular(16),
           ),
-          child: article.urlToImage != null && article.urlToImage!.isNotEmpty
-              ? Image.network(
-                  article.urlToImage!,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) {
-                    return _buildImagePlaceholder(context, 150);
-                  },
-                  loadingBuilder: (context, child, loadingProgress) {
-                    if (loadingProgress == null) return child;
-                    return _buildImagePlaceholder(context, 150);
-                  },
-                )
-              : _buildImagePlaceholder(context, 150),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildImagePlaceholder(BuildContext context, double size) {
-    return Container(
-      color: Theme.of(context).colorScheme.surfaceVariant,
-      child: Center(
-        child: Icon(
-          Icons.article_rounded,
-          size: size * 0.4,
-          color: Theme.of(
+          child: _buildImageContent(
             context,
-          ).colorScheme.onSurfaceVariant.withOpacity(0.6),
+            isDesktop ? 180 : (isTablet ? 160 : 140),
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildContentSection(BuildContext context) {
-    return Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          _buildSourceInfo(context),
-          const SizedBox(height: 6),
-          _buildTitle(context),
-          const SizedBox(height: 8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              _buildMetaInfo(context),
-              if (showFavoriteButton) _buildFavoriteButton(context),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildGridContentSection(BuildContext context) {
+  Widget _buildContentSection(
+    BuildContext context,
+    bool isTablet,
+    bool isDesktop,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        _buildSourceInfo(context),
-        const SizedBox(height: 6),
-        _buildTitle(context),
-        const SizedBox(height: 8),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          crossAxisAlignment: CrossAxisAlignment.center,
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildMetaInfo(context),
-            if (showFavoriteButton) _buildFavoriteButton(context),
+            _buildSourceInfo(context, isTablet, isDesktop),
+            SizedBox(height: isDesktop ? 12 : (isTablet ? 10 : 8)),
+            _buildTitle(context, isTablet, isDesktop),
           ],
         ),
+        SizedBox(height: isDesktop ? 16 : (isTablet ? 14 : 12)),
+        _buildFooterSection(context, isTablet, isDesktop),
       ],
     );
   }
 
-  Widget _buildSourceInfo(BuildContext context) {
+  Widget _buildSourceInfo(BuildContext context, bool isTablet, bool isDesktop) {
+    final sourceName = article.source.name.isNotEmpty
+        ? article.source.name
+        : 'Unknown Source';
+
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: EdgeInsets.symmetric(
+        horizontal: isDesktop ? 10 : (isTablet ? 9 : 8),
+        vertical: isDesktop ? 6 : (isTablet ? 5 : 4),
+      ),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(isDesktop ? 8 : 6),
       ),
       child: Text(
-        article.source,
+        sourceName,
         style: TextStyle(
-          fontSize: 10,
+          fontSize: isDesktop ? 11 : (isTablet ? 10.5 : 10),
           fontWeight: FontWeight.w700,
           color: Theme.of(context).colorScheme.primary,
           letterSpacing: 0.5,
@@ -249,60 +291,23 @@ class NewsCard extends StatelessWidget {
     );
   }
 
-  Widget _buildTitle(BuildContext context) {
+  Widget _buildTitle(BuildContext context, bool isTablet, bool isDesktop) {
     return Text(
       article.title,
       style:
           Theme.of(context).textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.bold,
-            height: 1.3,
+            fontWeight: FontWeight.w600,
+            height: 1.4,
+            fontSize: isDesktop ? 17 : (isTablet ? 16.5 : 16),
           ) ??
-          const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-      maxLines: isGrid ? 2 : 3,
+          TextStyle(
+            fontSize: isDesktop ? 17 : (isTablet ? 16.5 : 16),
+            fontWeight: FontWeight.w600,
+            height: 1.4,
+          ),
+      maxLines: isGrid ? 3 : 4,
       overflow: TextOverflow.ellipsis,
     );
-  }
-
-  Widget _buildMetaInfo(BuildContext context) {
-    final Color textColor = Theme.of(
-      context,
-    ).colorScheme.onSurface.withOpacity(0.7);
-
-    return Row(
-      children: [
-        Icon(Icons.schedule_rounded, size: 14, color: textColor),
-        const SizedBox(width: 4),
-        Text(
-          _formatDate(article.publishedAt),
-          style: TextStyle(
-            fontSize: 12,
-            color: textColor,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildFavoriteButton(BuildContext context) {
-    return Obx(() {
-      final bool isFavorite = controller.isFavorite(article);
-      return IconButton(
-        visualDensity: VisualDensity.compact,
-        padding: EdgeInsets.zero,
-        constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-        icon: Icon(
-          isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-          color: isFavorite
-              ? Colors.red
-              : Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
-          size: 20,
-        ),
-        onPressed: () {
-          controller.toggleFavorite(article);
-        },
-      );
-    });
   }
 
   String _formatDate(String dateString) {
@@ -319,10 +324,15 @@ class NewsCard extends StatelessWidget {
         return '${difference.inHours}h ago';
       } else if (difference.inDays < 7) {
         return '${difference.inDays}d ago';
-      } else {
+      } else if (difference.inDays < 30) {
         return '${(difference.inDays / 7).floor()}w ago';
+      } else {
+        return '${(difference.inDays / 30).floor()}mo ago';
       }
     } catch (e) {
+      if (dateString.length > 10) {
+        return dateString.substring(0, 10);
+      }
       return 'Recent';
     }
   }

@@ -1,11 +1,15 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:zernews/pages/home_page.dart';
 import '../controllers/news_controller.dart';
 import '../controllers/theme_controller.dart';
 import '../widgets/news_card.dart';
+import '../models/article.dart';
 
 class TrendingPage extends StatefulWidget {
+  static get primaryTrendColor => null;
+
   @override
   State<TrendingPage> createState() => _TrendingPageState();
 }
@@ -14,7 +18,9 @@ class _TrendingPageState extends State<TrendingPage>
     with SingleTickerProviderStateMixin {
   final NewsController newsController = Get.find<NewsController>();
   final ThemeController themeController = Get.find<ThemeController>();
-  final TrendingController trendingController = Get.put(TrendingController());
+  final TrendingPageController trendingController = Get.put(
+    TrendingPageController(),
+  );
 
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
@@ -55,7 +61,6 @@ class _TrendingPageState extends State<TrendingPage>
   @override
   void dispose() {
     _animationController.dispose();
-    trendingController.scrollController.dispose();
     super.dispose();
   }
 
@@ -78,10 +83,6 @@ class _TrendingPageState extends State<TrendingPage>
       floatingActionButton: _buildFloatingActions(context),
     );
   }
-
-  // ====================================================================
-  // 🎨 ENHANCED APP BAR WITH GLASS MORPHISM
-  // ====================================================================
 
   SliverAppBar _buildEnhancedAppBar(BuildContext context) {
     return SliverAppBar(
@@ -150,7 +151,7 @@ class _TrendingPageState extends State<TrendingPage>
                                       fontWeight: FontWeight.w900,
                                       foreground: Paint()
                                         ..shader =
-                                            const LinearGradient(
+                                            LinearGradient(
                                               colors: [
                                                 primaryTrendColor,
                                                 accentTrendColor,
@@ -192,16 +193,16 @@ class _TrendingPageState extends State<TrendingPage>
     );
   }
 
-  // Article Count dengan animasi
   Widget _buildArticleCount(BuildContext context) {
     return Obx(() {
+      final articles = newsController.articles;
       return AnimatedSwitcher(
         duration: const Duration(milliseconds: 500),
         child: Text(
-          newsController.articles.isEmpty
+          articles.isEmpty
               ? 'Discover hot topics 🔥'
-              : '${newsController.articles.length} trending stories',
-          key: ValueKey<int>(newsController.articles.length),
+              : '${articles.length} trending stories',
+          key: ValueKey<int>(articles.length),
           style: TextStyle(
             fontSize: 13,
             color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
@@ -212,31 +213,27 @@ class _TrendingPageState extends State<TrendingPage>
     });
   }
 
-  // ====================================================================
-  // 🎯 CONTENT SECTION dengan GetX Reactive
-  // ====================================================================
-
   Widget _buildContentSection() {
     return Obx(() {
-      if (newsController.isLoading.value && newsController.articles.isEmpty) {
+      final isLoading = newsController.isLoading.value;
+      final hasError = newsController.hasError.value;
+      final articles = newsController.articles;
+
+      if (isLoading && articles.isEmpty) {
         return _buildShimmerLoading();
       }
 
-      if (newsController.hasError.value) {
+      if (hasError) {
         return _buildErrorState();
       }
 
-      if (newsController.articles.isEmpty && !newsController.isLoading.value) {
+      if (articles.isEmpty && !isLoading) {
         return _buildEnhancedEmptyState(context);
       }
 
       return _buildEnhancedTrendingList();
     });
   }
-
-  // ====================================================================
-  // 🔥 GLASS MORPHISM ACTION BUTTONS
-  // ====================================================================
 
   Widget _buildGlassActionButton({
     required IconData icon,
@@ -290,16 +287,12 @@ class _TrendingPageState extends State<TrendingPage>
     );
   }
 
-  // ====================================================================
-  // 📈 ENHANCED TRENDING LIST WITH STAGGERED ANIMATIONS
-  // ====================================================================
-
   Widget _buildEnhancedTrendingList() {
     return Obx(() {
+      final articles = newsController.articles;
       return SliverList(
         delegate: SliverChildBuilderDelegate((context, index) {
-          final article = newsController.articles[index];
-
+          final article = articles[index];
           return AnimatedContainer(
             duration: Duration(milliseconds: 400 + (index * 100)),
             curve: Curves.easeOutCubic,
@@ -307,11 +300,11 @@ class _TrendingPageState extends State<TrendingPage>
               20,
               index == 0 ? 20 : 8,
               20,
-              index == newsController.articles.length - 1 ? 20 : 8,
+              index == articles.length - 1 ? 20 : 8,
             ),
             child: _buildTrendingCard(article, index, context),
           );
-        }, childCount: newsController.articles.length),
+        }, childCount: articles.length),
       );
     });
   }
@@ -323,8 +316,7 @@ class _TrendingPageState extends State<TrendingPage>
       clipBehavior: Clip.antiAlias,
       child: Stack(
         children: [
-          NewsCard(article: article, isGrid: false),
-          // Trending badge untuk top 3
+          NewsCard(article: article, isGrid: false, showFavoriteButton: true),
           if (index < 3) _buildTrendingBadge(index),
         ],
       ),
@@ -381,10 +373,6 @@ class _TrendingPageState extends State<TrendingPage>
     );
   }
 
-  // ====================================================================
-  // ⏳ SHIMMER LOADING EFFECT
-  // ====================================================================
-
   Widget _buildShimmerLoading() {
     return SliverList(
       delegate: SliverChildBuilderDelegate((context, index) {
@@ -415,10 +403,6 @@ class _TrendingPageState extends State<TrendingPage>
       }, childCount: 6),
     );
   }
-
-  // ====================================================================
-  // 🎭 ENHANCED EMPTY STATE
-  // ====================================================================
 
   Widget _buildEnhancedEmptyState(BuildContext context) {
     return SliverToBoxAdapter(
@@ -549,10 +533,6 @@ class _TrendingPageState extends State<TrendingPage>
     );
   }
 
-  // ====================================================================
-  // ⚠️ ERROR STATE
-  // ====================================================================
-
   Widget _buildErrorState() {
     return SliverToBoxAdapter(
       child: AnimatedBuilder(
@@ -624,10 +604,6 @@ class _TrendingPageState extends State<TrendingPage>
     );
   }
 
-  // ====================================================================
-  // 🎯 FLOATING ACTION BUTTONS
-  // ====================================================================
-
   Widget _buildFloatingActions(BuildContext context) {
     return AnimatedBuilder(
       animation: _animationController,
@@ -664,7 +640,7 @@ class _TrendingPageState extends State<TrendingPage>
   }
 }
 
-class TrendingController extends GetxController {
+class TrendingPageController extends GetxController {
   final NewsController newsController = Get.find<NewsController>();
   final ScrollController scrollController = ScrollController();
 
@@ -673,7 +649,6 @@ class TrendingController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    // Listen to scroll events
     scrollController.addListener(_onScroll);
   }
 
@@ -686,9 +661,8 @@ class TrendingController extends GetxController {
   }
 
   Future<void> handleRefresh() async {
-    await newsController.fetchTopHeadlines();
+    newsController.fetchTopHeadlines();
 
-    // Enhanced GetX Snackbar
     Get.showSnackbar(
       GetSnackBar(
         message: 'Updating trending stories...',

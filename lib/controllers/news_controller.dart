@@ -806,4 +806,10 @@ class NewsController extends GetxController {
     _saveFavoritesToStorage();
     super.onClose();
   }
+
+  void searchNews(String trimmedQuery) {}
+
+  void fetchTopHeadlines() {}
+
+  void fetchNews() {}
 }

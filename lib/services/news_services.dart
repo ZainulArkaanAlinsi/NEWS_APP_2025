@@ -2,14 +2,10 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import '../models/article.dart';
-// Jika Anda ingin menggunakan model Source terpisah, Anda harus membuatnya.
-// Untuk saat ini, kita ikuti model Article yang source-nya adalah String.
 
 class NewsService {
   // Multiple API keys untuk redundancy
-  static const List<String> apiKeys = [
-    '9027512d045b4a9bb80ad29b71595f88', // Your current key
-  ];
+  static const List<String> apiKeys = ['9027512d045b4a9bb80ad29b71595f88'];
 
   static const String baseUrl = 'https://newsapi.org/v2';
   static int _currentApiKeyIndex = 0;
@@ -18,7 +14,6 @@ class NewsService {
   static const List<String> corsProxies = [
     'https://api.allorigins.win/raw?url=',
     'https://corsproxy.io/?',
-    // 'https://cors-anywhere.herokuapp.com/', // Catatan: Proxy ini sering memerlukan server demo atau tidak stabil
   ];
 
   static int _currentProxyIndex = 0;
@@ -42,7 +37,6 @@ class NewsService {
   }
 
   static String _getCurrentProxyUrl(String url) {
-    // Rotasi proxy jika CORS gagal
     final proxyUrl = corsProxies[_currentProxyIndex];
     return '$proxyUrl${Uri.encodeComponent(url)}';
   }
@@ -55,19 +49,17 @@ class NewsService {
   // Enhanced request dengan multiple fallbacks
   static Future<http.Response> _makeRequest(
     String url, {
-    int maxRetries = 3, // Meningkatkan retries sedikit
+    int maxRetries = 3,
   }) async {
     String currentUrl = url;
 
     for (int attempt = 0; attempt < maxRetries; attempt++) {
       try {
         if (attempt > 0) {
-          // Ganti API key di URL yang baru jika sudah dirotasi
           currentUrl = url.replaceAllMapped(
             RegExp(r'apiKey=[^&]+'),
             (match) => 'apiKey=$_currentApiKey',
           );
-          // Jika web, pastikan proxy juga diupdate
           if (kIsWeb) {
             currentUrl = _getCurrentProxyUrl(currentUrl);
           }
@@ -88,37 +80,30 @@ class NewsService {
         if (response.statusCode == 200) {
           return response;
         } else if (response.statusCode == 401 || response.statusCode == 429) {
-          // Rotate API key untuk error authorization/rate limit
           _rotateApiKey();
           if (attempt < maxRetries - 1) {
-            // Lanjut ke iterasi berikutnya dengan key yang baru
             continue;
           }
         } else {
-          // Throw non-retriable HTTP error immediately
           throw NewsApiException(
             message: 'HTTP ${response.statusCode}',
             code: response.statusCode,
           );
         }
       } on NewsApiException {
-        // Jika NewsApiException, rethrow agar bisa ditangkap di luar
         rethrow;
       } catch (e) {
         print('❌ Attempt ${attempt + 1} failed: $e');
 
         if (kIsWeb && attempt < maxRetries - 1) {
-          // Rotate proxy hanya jika di web dan retrying
           _rotateProxy();
           await Future.delayed(Duration(seconds: 1 + attempt));
           continue;
         } else if (!kIsWeb && attempt < maxRetries - 1) {
-          // Simple delay for non-web retries
           await Future.delayed(Duration(seconds: 1 + attempt));
           continue;
         }
 
-        // Wrap error lainnya menjadi NewsApiException
         throw NewsApiException(message: 'Network/Unknown Error: $e');
       }
     }
@@ -152,18 +137,13 @@ class NewsService {
       );
 
       final filteredArticles = _filterAndParseArticles(articles);
-
-      // Logika auto-load page 2 dihapus karena ditangani oleh controller: loadMoreArticles()
-      // Ini mencegah duplikasi dan loop rekursif yang tidak perlu.
-
       return filteredArticles;
     } catch (e) {
       print('❌ Error in getTopHeadlines: $e');
-      // Fallback to mock data jika semua gagal (hanya untuk page 1)
       if (page == 1) {
         return await _getComprehensiveMockNews();
       }
-      throw e; // Lemparkan error untuk subsequent pages
+      throw e;
     }
   }
 
@@ -185,13 +165,9 @@ class NewsService {
       final List<dynamic> articles = data['articles'] ?? [];
 
       final filteredArticles = _filterAndParseArticles(articles);
-
-      // Logika auto-load page 2 dihapus
-
       return filteredArticles;
     } catch (e) {
       print('❌ Search failed: $e');
-      // Fallback to filtered mock data (hanya untuk page 1)
       if (page == 1) {
         return _getComprehensiveMockNews().then(
           (articles) => articles
@@ -223,7 +199,6 @@ class NewsService {
     try {
       List<Article> allArticles = [];
 
-      // Fetch dari multiple categories secara parallel
       final futures = categories
           .map(
             (category) => getTopHeadlines(
@@ -240,10 +215,7 @@ class NewsService {
         allArticles.addAll(articles);
       }
 
-      // Remove duplicates berdasarkan url
       allArticles = _removeDuplicates(allArticles);
-
-      // Shuffle untuk variasi
       allArticles.shuffle();
 
       print(
@@ -263,7 +235,6 @@ class NewsService {
     String country = 'us',
   }) async {
     try {
-      // Gunakan multiple categories untuk trending
       return await getMultipleCategoriesNews(
         country: country,
         categories: ['general', 'technology', 'entertainment', 'sports'],
@@ -275,26 +246,23 @@ class NewsService {
     }
   }
 
-  // Comprehensive mock data dengan lebih banyak artikel
+  // Comprehensive mock data yang sesuai dengan model Article baru
   static Future<List<Article>> _getComprehensiveMockNews() async {
     await Future.delayed(const Duration(milliseconds: 800));
 
-    // Catatan: Model Article Anda menggunakan 'String' untuk 'source'
     final List<Article> mockArticles = [
       Article(
-        source: 'Tech News',
-        author: 'John Doe',
         title: 'Flutter 3.0 Released with Major Updates',
         description:
             'Google announces Flutter 3.0 with new features and improvements for cross-platform development.',
         url: 'https://example.com/flutter-3-release',
         urlToImage: 'https://picsum.photos/400/200?random=1',
         publishedAt: DateTime.now().toIso8601String(),
+        source: Source(name: 'Tech Crunch'),
+        author: 'John Doe',
         content: 'Flutter 3.0 brings exciting new features...',
       ),
       Article(
-        source: 'AI Daily',
-        author: 'Dr. Emily Chen',
         title: 'Breakthrough in Natural Language Processing',
         description:
             'New AI model achieves human-level performance in language understanding tasks.',
@@ -303,11 +271,11 @@ class NewsService {
         publishedAt: DateTime.now()
             .subtract(const Duration(hours: 2))
             .toIso8601String(),
+        source: Source(name: 'AI Daily'),
+        author: 'Dr. Emily Chen',
         content: 'Researchers have developed a new model...',
       ),
       Article(
-        source: 'Business Daily',
-        author: 'Sarah Wilson',
         title: 'Stock Markets Hit Record Highs',
         description:
             'Major indices reach unprecedented levels amid economic optimism.',
@@ -316,11 +284,11 @@ class NewsService {
         publishedAt: DateTime.now()
             .subtract(const Duration(hours: 1))
             .toIso8601String(),
+        source: Source(name: 'Business Daily'),
+        author: 'Sarah Wilson',
         content: 'Investors celebrate as markets continue rally...',
       ),
       Article(
-        source: 'Finance Today',
-        author: 'Robert Kim',
         title: 'Cryptocurrency Market Shows Recovery Signs',
         description:
             'Major cryptocurrencies gain value after weeks of decline.',
@@ -329,11 +297,11 @@ class NewsService {
         publishedAt: DateTime.now()
             .subtract(const Duration(hours: 3))
             .toIso8601String(),
+        source: Source(name: 'Finance Today'),
+        author: 'Robert Kim',
         content: 'Bitcoin and Ethereum lead market recovery...',
       ),
       Article(
-        source: 'Sports Network',
-        author: 'Tom Anderson',
         title: 'Local Team Wins Championship in Overtime',
         description:
             'Dramatic victory secures championship title in final seconds.',
@@ -342,11 +310,11 @@ class NewsService {
         publishedAt: DateTime.now()
             .subtract(const Duration(hours: 5))
             .toIso8601String(),
+        source: Source(name: 'Sports Network'),
+        author: 'Tom Anderson',
         content: 'The final match kept fans on the edge...',
       ),
       Article(
-        source: 'Health News',
-        author: 'Dr. Sarah Wilson',
         title: 'Breakthrough in Cancer Research',
         description:
             'New treatment shows promising results in clinical trials.',
@@ -355,11 +323,11 @@ class NewsService {
         publishedAt: DateTime.now()
             .subtract(const Duration(days: 1))
             .toIso8601String(),
+        source: Source(name: 'Health News'),
+        author: 'Dr. Sarah Wilson',
         content: 'Scientists discover new approach to treatment...',
       ),
       Article(
-        source: 'Entertainment Weekly',
-        author: 'Lisa Thompson',
         title: 'Blockbuster Movie Breaks Box Office Records',
         description: 'Latest superhero film sets new opening weekend record.',
         url: 'https://example.com/box-office-record',
@@ -367,21 +335,19 @@ class NewsService {
         publishedAt: DateTime.now()
             .subtract(const Duration(hours: 7))
             .toIso8601String(),
+        source: Source(name: 'Entertainment Weekly'),
+        author: 'Lisa Thompson',
         content: 'Fans flock to theaters for the much-anticipated release...',
       ),
     ];
 
-    // Shuffle untuk variasi
     mockArticles.shuffle();
-
     print('🎭 Generated ${mockArticles.length} comprehensive mock articles');
-
     return mockArticles;
   }
 
   // Helper methods
   static List<Article> _removeDuplicates(List<Article> articles) {
-    // Menggunakan URL untuk menghilangkan duplikat (lebih akurat daripada title)
     final seenUrls = <String>{};
     return articles
         .where((article) => article.url.isNotEmpty && seenUrls.add(article.url))
@@ -396,7 +362,6 @@ class NewsService {
         );
 
         if (data['status'] == 'error') {
-          // Tambahkan penanganan kode error spesifik News API
           String errorCode = data['code'] as String? ?? 'UNKNOWN_ERROR';
           String message = data['message'] as String? ?? 'API Error';
 
@@ -442,17 +407,15 @@ class NewsService {
         article.title.length > 5 &&
         article.description != null &&
         article.description!.isNotEmpty &&
-        article.url.isNotEmpty; // url di Article model sudah required
+        article.url.isNotEmpty;
   }
 
-  // Method lainnya tetap sama dengan improvement
+  // Get news by category
   static Future<List<Article>> getNewsByCategory(
     String category, {
     String country = 'us',
     int pageSize = 25,
-    // Parameter duplikat `required String category` dihapus di sini
   }) async {
-    // Karena parameter pertama adalah `category`, maka yang di bawah ini adalah yang benar
     return getTopHeadlines(
       category: category,
       pageSize: pageSize,
@@ -460,10 +423,12 @@ class NewsService {
     );
   }
 
+  // Get Indonesian news
   static Future<List<Article>> getIndonesianNews() async {
     return getTopHeadlines(country: 'id', pageSize: 30);
   }
 
+  // Available countries
   static List<String> getAvailableCountries() {
     return const [
       'us',
@@ -507,6 +472,7 @@ class NewsService {
     ];
   }
 
+  // Available categories
   static List<String> getAvailableCategories() {
     return const [
       'business',
@@ -519,7 +485,7 @@ class NewsService {
     ];
   }
 
-  // Simple connection test
+  // Connection test
   static Future<bool> testConnection() async {
     try {
       final result = await getTopHeadlines(pageSize: 1);
@@ -529,8 +495,6 @@ class NewsService {
       return false;
     }
   }
-
-  // Fungsi 'Source' yang salah dan tidak valid dihapus.
 }
 
 class NewsApiException implements Exception {

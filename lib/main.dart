@@ -1,70 +1,75 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:get_storage/get_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'controllers/theme_controller.dart';
-import 'controllers/news_controller.dart'; // IMPORT BARU
+import 'package:zernews/controllers/news_controller.dart';
+import 'package:zernews/controllers/theme_controller.dart';
+import 'package:zernews/pages/home_page.dart';
+import 'package:zernews/pages/onboarding_page.dart';
 
-// import your pages
-import 'pages/home_page.dart';
-import 'pages/onboarding_page.dart';
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
 
-void main() {
+  // Initialize GetStorage
+  await GetStorage.init();
+
+  // Initialize controllers
+  Get.put(ThemeController());
+  Get.put(NewsController());
+
   runApp(MyApp());
 }
 
 class MyApp extends StatelessWidget {
-  // Initialize controllers so they're available globally
-  final ThemeController themeController = Get.put(ThemeController());
-  final NewsController newsController = Get.put(
-    NewsController(),
-  ); // TAMBAHKAN INI
-
   @override
   Widget build(BuildContext context) {
-    return Obx(
-      () => GetMaterialApp(
-        title: 'Kabarind!',
-        debugShowCheckedModeBanner: false,
+    return GetBuilder<ThemeController>(
+      builder: (themeController) {
+        return GetMaterialApp(
+          title: 'Kabarind!',
+          debugShowCheckedModeBanner: false,
 
-        // Themes
-        theme: ThemeData(
-          brightness: Brightness.light,
-          appBarTheme: AppBarTheme(
-            backgroundColor: Colors.black,
-            foregroundColor: Colors.white,
-            elevation: 2,
-          ),
-          colorScheme: ColorScheme.fromSeed(
-            seedColor: Colors.red.shade700,
+          // Themes
+          theme: ThemeData(
             brightness: Brightness.light,
+            appBarTheme: const AppBarTheme(
+              backgroundColor: Colors.black,
+              foregroundColor: Colors.white,
+              elevation: 2,
+            ),
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: Colors.red,
+              brightness: Brightness.light,
+            ),
+            useMaterial3: true,
           ),
-          useMaterial3: true,
-        ),
-        darkTheme: ThemeData(
-          brightness: Brightness.dark,
-          appBarTheme: AppBarTheme(
-            backgroundColor: Colors.grey[900],
-            foregroundColor: Colors.white,
-            elevation: 2,
-          ),
-          colorScheme: ColorScheme.fromSeed(
-            seedColor: Colors.red.shade700,
+          darkTheme: ThemeData(
             brightness: Brightness.dark,
+            appBarTheme: AppBarTheme(
+              backgroundColor: Colors.grey[900],
+              foregroundColor: Colors.white,
+              elevation: 2,
+            ),
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: Colors.red,
+              brightness: Brightness.dark,
+            ),
+            useMaterial3: true,
           ),
-          useMaterial3: true,
-        ),
-        themeMode: themeController.isDarkMode.value
-            ? ThemeMode.dark
-            : ThemeMode.light,
+          themeMode: themeController.themeMode.value,
 
-        // LANGSUNG KE ONBOARDING UNTUK TESTING
-        home: SplashScreen(), // UBAH KE SPLASH SCREEN
-      ),
+          // Home screen
+          home: const SplashScreen(),
+        );
+      },
     );
   }
 }
 
+// SplashScreen code remains the same...
 class SplashScreen extends StatefulWidget {
+  const SplashScreen({Key? key}) : super(key: key);
+
   @override
   _SplashScreenState createState() => _SplashScreenState();
 }
@@ -81,15 +86,19 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   void initState() {
     super.initState();
+    _initializeAnimations();
+    _startAnimations();
+    _checkOnboardingStatus();
+  }
 
-    // Initialize animations
+  void _initializeAnimations() {
     _logoAnimationController = AnimationController(
-      duration: Duration(milliseconds: 1200),
+      duration: const Duration(milliseconds: 1200),
       vsync: this,
     );
 
     _textAnimationController = AnimationController(
-      duration: Duration(milliseconds: 800),
+      duration: const Duration(milliseconds: 800),
       vsync: this,
     );
 
@@ -100,7 +109,7 @@ class _SplashScreenState extends State<SplashScreen>
       ),
     );
 
-    _logoRotationAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+    _logoRotationAnimation = Tween<double>(begin: 0.0, end: 0.1).animate(
       CurvedAnimation(
         parent: _logoAnimationController,
         curve: Curves.easeInOut,
@@ -115,24 +124,63 @@ class _SplashScreenState extends State<SplashScreen>
     );
 
     _textSlideAnimation =
-        Tween<Offset>(begin: Offset(0, 0.3), end: Offset(0, 0)).animate(
+        Tween<Offset>(begin: const Offset(0, 0.3), end: Offset.zero).animate(
           CurvedAnimation(
             parent: _textAnimationController,
             curve: Curves.easeOutBack,
           ),
         );
+  }
 
-    // Start animations
+  void _startAnimations() {
     _logoAnimationController.forward();
-
-    Future.delayed(Duration(milliseconds: 600), () {
+    Future.delayed(const Duration(milliseconds: 600), () {
       if (mounted) {
         _textAnimationController.forward();
       }
     });
+  }
 
-    // Check onboarding status after animations
-    _checkOnboardingStatus();
+  void _checkOnboardingStatus() async {
+    try {
+      // Wait for animations to complete
+      await Future.delayed(const Duration(milliseconds: 2500));
+
+      if (!mounted) return;
+
+      final prefs = await SharedPreferences.getInstance();
+      final onboardingCompleted =
+          prefs.getBool('onboarding_completed') ?? false;
+
+      print('DEBUG: Onboarding completed: $onboardingCompleted');
+
+      // Initialize news controller dengan error handling
+      NewsController newsController;
+      try {
+        newsController = Get.find<NewsController>();
+      } catch (e) {
+        print('DEBUG: NewsController not found, creating new instance');
+        newsController = Get.put(NewsController());
+      }
+
+      if (onboardingCompleted) {
+        print('DEBUG: Navigating to HomePage');
+        // Load initial data
+        newsController.fetchTopHeadlines();
+        Get.offAll(() => HomePage());
+      } else {
+        print('DEBUG: Navigating to OnboardingPage');
+        // Pre-load some data for better user experience
+        newsController.fetchTopHeadlines();
+        Get.offAll(() => OnboardingPage());
+      }
+    } catch (e) {
+      print('DEBUG: Error in _checkOnboardingStatus: $e');
+      // Fallback to onboarding on error
+      if (mounted) {
+        Get.offAll(() => OnboardingPage());
+      }
+    }
   }
 
   @override
@@ -140,46 +188,6 @@ class _SplashScreenState extends State<SplashScreen>
     _logoAnimationController.dispose();
     _textAnimationController.dispose();
     super.dispose();
-  }
-
-  void _checkOnboardingStatus() async {
-    try {
-      // Show splash for 2.5 seconds
-      await Future.delayed(Duration(milliseconds: 2500));
-
-      // Check if widget is still mounted before proceeding
-      if (!mounted) return;
-
-      SharedPreferences prefs = await SharedPreferences.getInstance();
-
-      // Read onboarding status from SharedPreferences (production)
-      bool onboardingCompleted = prefs.getBool('onboarding_completed') ?? false;
-
-      // UNTUK TESTING - SELALU TAMPILKAN ONBOARDING
-      // Untuk memaksa selalu menampilkan onboarding saat debugging, uncomment baris di bawah:
-      // bool onboardingCompleted = false; // HARDCODE UNTUK TESTING
-
-      print('DEBUG: Onboarding completed: $onboardingCompleted');
-
-      if (onboardingCompleted) {
-        print('DEBUG: Navigating to HomePage');
-
-        // Pastikan NewsController sudah siap sebelum ke HomePage
-        final newsController = Get.find<NewsController>();
-        await newsController.fetchTopHeadlines(); // Load data sebelum navigasi
-
-        Get.offAll(() => HomePage());
-      } else {
-        print('DEBUG: Navigating to OnboardingPage');
-        Get.offAll(() => OnboardingPage());
-      }
-    } catch (e) {
-      print('DEBUG: Error in _checkOnboardingStatus: $e');
-      // If there's an error, default to showing onboarding
-      if (mounted) {
-        Get.offAll(() => OnboardingPage());
-      }
-    }
   }
 
   @override
@@ -205,7 +213,7 @@ class _SplashScreenState extends State<SplashScreen>
                   return Transform.scale(
                     scale: _logoScaleAnimation.value,
                     child: Transform.rotate(
-                      angle: _logoRotationAnimation.value * 0.1,
+                      angle: _logoRotationAnimation.value,
                       child: Container(
                         width: 120,
                         height: 120,
@@ -216,7 +224,7 @@ class _SplashScreenState extends State<SplashScreen>
                             BoxShadow(
                               color: Colors.black.withOpacity(0.3),
                               blurRadius: 20,
-                              offset: Offset(0, 10),
+                              offset: const Offset(0, 10),
                             ),
                           ],
                         ),
@@ -231,7 +239,7 @@ class _SplashScreenState extends State<SplashScreen>
                 },
               ),
 
-              SizedBox(height: 40),
+              const SizedBox(height: 40),
 
               // Animated Text
               SlideTransition(
@@ -249,7 +257,7 @@ class _SplashScreenState extends State<SplashScreen>
                           letterSpacing: 1.2,
                         ),
                       ),
-                      SizedBox(height: 8),
+                      const SizedBox(height: 8),
                       Text(
                         'Stay updated with latest news',
                         style: TextStyle(
@@ -263,12 +271,12 @@ class _SplashScreenState extends State<SplashScreen>
                 ),
               ),
 
-              SizedBox(height: 80),
+              const SizedBox(height: 80),
 
               // Loading indicator
               FadeTransition(
                 opacity: _textFadeAnimation,
-                child: CircularProgressIndicator(
+                child: const CircularProgressIndicator(
                   valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                   strokeWidth: 3,
                 ),

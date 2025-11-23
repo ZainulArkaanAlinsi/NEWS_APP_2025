@@ -1,31 +1,28 @@
+// category_chips.dart - Updated with better responsive design
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../controllers/news_controller.dart';
 
-// Asumsi: NewsController dan objek category (dengan name, displayName, icon) sudah terdefinisi.
-
 class CategoryChips extends StatelessWidget {
-  // Definisi Palet Warna Baru
-  static const Color accentColor = Color(
-    0xFF00ADB5,
-  ); // Teal/Cyan modern untuk status selected
-  static const Color darkTextColor = Color(0xFF333333); // Teks gelap netral
-  static const Color lightBorderColor = Color(
-    0xFFE0E0E0,
-  ); // Border sangat tipis untuk chip tidak terpilih
+  static const Color accentColor = Color(0xFF00ADB5);
+  static const Color darkTextColor = Color(0xFF333333);
+  static const Color lightBorderColor = Color(0xFFE0E0E0);
 
   final NewsController controller = Get.find<NewsController>();
 
   @override
   Widget build(BuildContext context) {
+    final isTablet = MediaQuery.of(context).size.width > 600;
+    final isDesktop = MediaQuery.of(context).size.width > 1200;
+
     return Container(
-      // Tinggi sedikit disesuaikan
-      height: 55,
+      height: isDesktop ? 65 : (isTablet ? 60 : 55),
       child: Obx(
         () => ListView.builder(
           scrollDirection: Axis.horizontal,
-          // Menggunakan padding horizontal yang sama
-          padding: EdgeInsets.symmetric(horizontal: 16),
+          padding: EdgeInsets.symmetric(
+            horizontal: isDesktop ? 24 : (isTablet ? 20 : 16),
+          ),
           itemCount: controller.categories.length,
           itemBuilder: (context, index) {
             final category = controller.categories[index];
@@ -33,8 +30,10 @@ class CategoryChips extends StatelessWidget {
                 controller.selectedCategory.value == category.name;
 
             return Padding(
-              padding: EdgeInsets.only(right: 12),
-              child: _buildCategoryChip(category, isSelected),
+              padding: EdgeInsets.only(
+                right: isDesktop ? 16 : (isTablet ? 14 : 12),
+              ),
+              child: _buildCategoryChip(category, isSelected, context),
             );
           },
         ),
@@ -42,80 +41,71 @@ class CategoryChips extends StatelessWidget {
     );
   }
 
-  Widget _buildCategoryChip(dynamic category, bool isSelected) {
+  Widget _buildCategoryChip(
+    dynamic category,
+    bool isSelected,
+    BuildContext context,
+  ) {
+    final isTablet = MediaQuery.of(context).size.width > 600;
+    final isDesktop = MediaQuery.of(context).size.width > 1200;
+
     return AnimatedContainer(
-      duration: Duration(milliseconds: 300), // Durasi transisi lebih halus
+      duration: Duration(milliseconds: 300),
       curve: Curves.easeOut,
-
-      // --- STYLE BARU: ELEVATED CHIP ---
       decoration: BoxDecoration(
-        // Warna latar belakang: Accent (Teal) jika dipilih, Putih jika tidak
         color: isSelected ? accentColor : Colors.white,
-
-        // Bentuk Pill dengan radius yang sedikit lebih besar
-        borderRadius: BorderRadius.circular(28),
-
-        // Border: Border dihilangkan saat terpilih, diganti border tipis saat tidak terpilih
+        borderRadius: BorderRadius.circular(isDesktop ? 32 : 28),
         border: Border.all(
           color: isSelected ? accentColor : lightBorderColor,
           width: isSelected ? 0 : 1.5,
         ),
-
-        // Shadow/BoxShadow: Efek 'Terangkat' yang kuat saat dipilih
         boxShadow: isSelected
             ? [
                 BoxShadow(
                   color: accentColor.withOpacity(0.5),
-                  blurRadius: 18,
-                  offset: Offset(0, 8), // Kenaikan shadow lebih tinggi
+                  blurRadius: 20,
+                  offset: Offset(0, 8),
                 ),
               ]
             : [
                 BoxShadow(
                   color: Colors.black.withOpacity(0.05),
                   blurRadius: 8,
-                  offset: Offset(
-                    0,
-                    2,
-                  ), // Shadow sangat tipis saat tidak terpilih
+                  offset: Offset(0, 2),
                 ),
               ],
       ),
-
       child: Material(
-        color: Colors.transparent, // Penting agar ripple InkWell transparan
+        color: Colors.transparent,
         child: InkWell(
           onTap: () {
             controller.fetchNewsByCategory(category.name);
           },
-          borderRadius: BorderRadius.circular(28),
+          borderRadius: BorderRadius.circular(isDesktop ? 32 : 28),
           child: Padding(
-            // Padding vertikal sedikit disesuaikan agar chip lebih ramping
-            padding: EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+            padding: EdgeInsets.symmetric(
+              horizontal: isDesktop ? 24 : (isTablet ? 22 : 20),
+              vertical: isDesktop ? 14 : (isTablet ? 12 : 10),
+            ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Icon
                 AnimatedContainer(
                   duration: Duration(milliseconds: 300),
                   child: Icon(
                     category.icon,
-                    size: 18, // Ukuran ikon sedikit diperbesar
+                    size: isDesktop ? 20 : (isTablet ? 19 : 18),
                     color: isSelected
                         ? Colors.white
                         : darkTextColor.withOpacity(0.8),
                   ),
                 ),
-                SizedBox(width: 8),
-
-                // Text Style
+                SizedBox(width: isDesktop ? 12 : (isTablet ? 10 : 8)),
                 AnimatedDefaultTextStyle(
                   duration: Duration(milliseconds: 300),
                   style: TextStyle(
-                    fontSize: 15, // Ukuran font sedikit diperbesar
-                    fontWeight: isSelected
-                        ? FontWeight.bold
-                        : FontWeight.w600, // Teks lebih tebal saat dipilih
+                    fontSize: isDesktop ? 16 : (isTablet ? 15.5 : 15),
+                    fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
                     color: isSelected ? Colors.white : darkTextColor,
                   ),
                   child: Text(category.displayName),
