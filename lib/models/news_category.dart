@@ -1,6 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
-import 'dart:convert';
 
 class NewsCategory {
   final String id;
@@ -20,43 +18,49 @@ class NewsCategory {
       NewsCategory(
         id: 'general',
         name: 'general',
-        displayName: 'General',
+        displayName: 'Umum',
         icon: Icons.public,
+      ),
+      NewsCategory(
+        id: 'world',
+        name: 'world',
+        displayName: 'Dunia',
+        icon: Icons.language,
       ),
       NewsCategory(
         id: 'business',
         name: 'business',
-        displayName: 'Business',
+        displayName: 'Bisnis',
         icon: Icons.business,
       ),
       NewsCategory(
         id: 'entertainment',
         name: 'entertainment',
-        displayName: 'Entertainment',
+        displayName: 'Hiburan',
         icon: Icons.movie,
       ),
       NewsCategory(
         id: 'health',
         name: 'health',
-        displayName: 'Health',
+        displayName: 'Kesehatan',
         icon: Icons.health_and_safety,
       ),
       NewsCategory(
         id: 'science',
         name: 'science',
-        displayName: 'Science',
+        displayName: 'Sains',
         icon: Icons.science,
       ),
       NewsCategory(
         id: 'sports',
         name: 'sports',
-        displayName: 'Sports',
+        displayName: 'Olahraga',
         icon: Icons.sports_soccer,
       ),
       NewsCategory(
         id: 'technology',
         name: 'technology',
-        displayName: 'Technology',
+        displayName: 'Teknologi',
         icon: Icons.computer,
       ),
     ];

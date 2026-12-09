@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
+import '../utils/article_actions.dart';
 
 class ThemeController extends GetxController {
   var isDarkMode = false.obs;
@@ -37,7 +38,7 @@ class ThemeController extends GetxController {
       // Update themeMode berdasarkan preferences
       _updateThemeMode();
     } catch (e) {
-      print('Error loading theme preferences: $e');
+      debugPrint('Error loading theme preferences: $e');
     }
   }
 
@@ -57,7 +58,7 @@ class ThemeController extends GetxController {
       _storage.write(_themeKey, isDarkMode.value);
       _storage.write(_systemThemeKey, systemTheme.value);
     } catch (e) {
-      print('Error saving theme preferences: $e');
+      debugPrint('Error saving theme preferences: $e');
     }
   }
 
@@ -95,14 +96,7 @@ class ThemeController extends GetxController {
     _updateThemeMode();
     _saveThemePreferences();
 
-    Get.snackbar(
-      '🌗 System Theme Enabled',
-      'Following your device theme settings',
-      snackPosition: SnackPosition.BOTTOM,
-      duration: const Duration(seconds: 2),
-      backgroundColor: Colors.blue.shade600,
-      colorText: Colors.white,
-    );
+    showAppMessage('System theme enabled');
   }
 
   // Disable system theme and use current selection
@@ -129,7 +123,7 @@ class ThemeController extends GetxController {
         return mediaQuery.platformBrightness == Brightness.dark;
       }
       // Fallback to platform brightness if context is not available
-      return WidgetsBinding.instance.window.platformBrightness ==
+      return WidgetsBinding.instance.platformDispatcher.platformBrightness ==
           Brightness.dark;
     }
     return isDarkMode.value;
@@ -138,19 +132,11 @@ class ThemeController extends GetxController {
   // Show theme change feedback
   void _showThemeChangeSnackbar() {
     final themeName = isDarkMode.value ? 'Dark' : 'Light';
-    final emoji = isDarkMode.value ? '🌙' : '☀️';
 
-    Get.snackbar(
-      '$emoji $themeName Mode Activated',
+    showAppMessage(
       systemTheme.value
           ? 'Following system theme'
-          : 'Theme changed to $themeName mode',
-      snackPosition: SnackPosition.BOTTOM,
-      duration: const Duration(seconds: 2),
-      backgroundColor: isDarkActive ? Colors.grey[800] : Colors.blue.shade600,
-      colorText: Colors.white,
-      borderRadius: 12,
-      margin: const EdgeInsets.all(16),
+          : '$themeName mode activated',
     );
   }
 
@@ -160,12 +146,7 @@ class ThemeController extends GetxController {
     _updateThemeMode();
     _saveThemePreferences();
 
-    Get.snackbar(
-      '🔄 Theme Reset',
-      'Theme settings restored to default',
-      snackPosition: SnackPosition.BOTTOM,
-      duration: const Duration(seconds: 2),
-    );
+    showAppMessage('Theme reset to default');
   }
 
   // Get theme info for settings page

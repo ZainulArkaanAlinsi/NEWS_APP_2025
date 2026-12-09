@@ -1,173 +1,186 @@
 import 'package:get/get.dart';
 
+/// A news article as returned by the ZERNEWS API.
+///
+/// Nothing here is invented: a missing publisher name, date or image stays
+/// null so the UI can simply leave it out.
 class Article {
-  final String title;
-  final String? description;
-  final String url;
-  final String? urlToImage;
-  final String publishedAt;
-  final Source source;
-  final String? author;
-  final String? content;
-
-  // RxBool untuk favorite state
-  var isFavorite = false.obs;
-
   Article({
+    required this.id,
     required this.title,
-    this.description,
     required this.url,
-    this.urlToImage,
-    required this.publishedAt,
-    required this.source,
+    this.excerpt,
+    this.imageUrl,
+    this.publisher,
     this.author,
-    this.content,
+    this.country,
+    this.language,
+    this.publishedAt,
+    this.categories = const [],
+    this.copyright,
+    this.section,
+    this.provider,
   });
 
-  // Factory constructor dari JSON
+  final String id;
+  final String title;
+  final String url;
+
+  /// Short summary supplied by the publisher. It is NOT the full article.
+  final String? excerpt;
+  final String? imageUrl;
+  final Publisher? publisher;
+  final String? author;
+  final String? country;
+  final String? language;
+  final DateTime? publishedAt;
+  final List<String> categories;
+  final String? copyright;
+  final String? section;
+  final String? provider;
+
+  /// Favorite state shared by every card showing this article.
+  final RxBool isFavorite = false.obs;
+
+  /// Display name of the publisher, or null when the API gave none.
+  String? get publisherName {
+    final name = publisher?.name;
+    if (name != null && name.isNotEmpty) return name;
+    final domain = publisher?.domain;
+    return domain != null && domain.isNotEmpty ? domain : null;
+  }
+
+  /// Reads either the ZERNEWS API shape or the old NewsAPI shape that earlier
+  /// app versions stored in GetStorage (favorites and cached articles).
   factory Article.fromJson(Map<String, dynamic> json) {
-    // Handle source (bisa Map atau String)
-    final source = json['source'] is String
-        ? Source(name: json['source']?.toString() ?? 'Unknown Source')
-        : Source.fromJson(json['source'] ?? {});
+    final isLegacy =
+        json.containsKey('urlToImage') ||
+        json.containsKey('publishedAt') ||
+        (json['source'] != null && !json.containsKey('publisher'));
+    return isLegacy ? Article._fromLegacy(json) : Article._fromApi(json);
+  }
 
-    // Handle publishedAt (bisa DateTime atau String)
-    String publishedAt;
-    if (json['publishedAt'] is DateTime) {
-      publishedAt = (json['publishedAt'] as DateTime).toIso8601String();
-    } else {
-      publishedAt = json['publishedAt']?.toString() ?? '';
-    }
-
+  factory Article._fromApi(Map<String, dynamic> json) {
+    final url = _text(json['url']) ?? '';
+    final publisherJson = json['publisher'];
     return Article(
-      title: json['title']?.toString() ?? 'No Title',
-      description: json['description']?.toString(),
-      url: json['url']?.toString() ?? '',
-      urlToImage: json['urlToImage']?.toString(),
-      publishedAt: publishedAt,
-      source: source,
-      author: json['author']?.toString(),
-      content: json['content']?.toString(),
+      id: _text(json['id']) ?? url,
+      title: _text(json['title']) ?? '',
+      url: url,
+      excerpt: _text(json['excerpt']),
+      imageUrl: _text(json['image_url']),
+      publisher: publisherJson is Map
+          ? Publisher.fromJson(Map<String, dynamic>.from(publisherJson))
+          : null,
+      author: _text(json['author']),
+      country: _text(json['country']),
+      language: _text(json['language']),
+      publishedAt: _date(json['published_at']),
+      categories: (json['categories'] is List)
+          ? (json['categories'] as List).map((e) => e.toString()).toList()
+          : const [],
+      copyright: _text(json['copyright']),
+      section: _text(json['section']),
+      provider: _text(json['provider']),
     );
   }
 
-  // Convert ke JSON
-  Map<String, dynamic> toJson() {
-    return {
-      'title': title,
-      'description': description,
-      'url': url,
-      'urlToImage': urlToImage,
-      'publishedAt': publishedAt,
-      'source': source.toJson(),
-      'author': author,
-      'content': content,
-    };
-  }
-
-  // Copy dengan favorite status
-  Article copyWith({
-    String? title,
-    String? description,
-    String? url,
-    String? urlToImage,
-    String? publishedAt,
-    Source? source,
-    String? author,
-    String? content,
-    bool? isFavorite,
-  }) {
-    final article = Article(
-      title: title ?? this.title,
-      description: description ?? this.description,
-      url: url ?? this.url,
-      urlToImage: urlToImage ?? this.urlToImage,
-      publishedAt: publishedAt ?? this.publishedAt,
-      source: source ?? this.source,
-      author: author ?? this.author,
-      content: content ?? this.content,
-    );
-    if (isFavorite != null) {
-      article.isFavorite.value = isFavorite;
+  factory Article._fromLegacy(Map<String, dynamic> json) {
+    final source = json['source'];
+    String? sourceName;
+    if (source is String) {
+      sourceName = source;
+    } else if (source is Map) {
+      sourceName = _text(source['name']);
     }
+    // The old code stored this placeholder when a source had no name.
+    if (sourceName == 'Unknown Source') sourceName = null;
+    final url = _text(json['url']) ?? '';
+    return Article(
+      id: url,
+      title: _text(json['title']) ?? '',
+      url: url,
+      excerpt: _text(json['description']),
+      imageUrl: _text(json['urlToImage']),
+      publisher: sourceName == null ? null : Publisher(name: sourceName),
+      author: _text(json['author']),
+      publishedAt: _date(json['publishedAt']),
+    );
+  }
+
+  /// Always written in the ZERNEWS API shape.
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'title': title,
+    'excerpt': excerpt,
+    'url': url,
+    'image_url': imageUrl,
+    'publisher': publisher?.toJson(),
+    'author': author,
+    'country': country,
+    'language': language,
+    'published_at': publishedAt?.toUtc().toIso8601String(),
+    'categories': categories,
+    'copyright': copyright,
+    'section': section,
+    'provider': provider,
+  };
+
+  Article copyWith({bool? isFavorite}) {
+    final article = Article(
+      id: id,
+      title: title,
+      url: url,
+      excerpt: excerpt,
+      imageUrl: imageUrl,
+      publisher: publisher,
+      author: author,
+      country: country,
+      language: language,
+      publishedAt: publishedAt,
+      categories: categories,
+      copyright: copyright,
+      section: section,
+      provider: provider,
+    );
+    article.isFavorite.value = isFavorite ?? this.isFavorite.value;
     return article;
   }
 
+  /// Two articles are the same story when their URLs match.
   @override
   bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is Article && runtimeType == other.runtimeType && url == other.url;
+      identical(this, other) || other is Article && url == other.url;
 
   @override
   int get hashCode => url.hashCode;
-}
 
-class Source {
-  final String? id;
-  final String name;
-
-  Source({this.id, required this.name});
-
-  factory Source.fromJson(Map<String, dynamic> json) {
-    return Source(
-      id: json['id']?.toString(),
-      name: json['name']?.toString() ?? 'Unknown Source',
-    );
+  static String? _text(Object? value) {
+    final text = value?.toString().trim();
+    return text == null || text.isEmpty ? null : text;
   }
 
-  Map<String, dynamic> toJson() {
-    return {'id': id, 'name': name};
-  }
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is Source &&
-          runtimeType == other.runtimeType &&
-          id == other.id &&
-          name == other.name;
-
-  @override
-  int get hashCode => id.hashCode ^ name.hashCode;
-
-  toLowerCase() {}
-
-  String toUpperCase() {
-    return name.toUpperCase();
+  static DateTime? _date(Object? value) {
+    if (value is DateTime) return value;
+    final text = _text(value);
+    return text == null ? null : DateTime.tryParse(text);
   }
 }
 
-// Model untuk response API
-class NewsResponse {
-  final String? status;
-  final int totalResults;
-  final List<Article> articles;
+class Publisher {
+  const Publisher({this.name, this.domain});
 
-  NewsResponse({
-    this.status,
-    required this.totalResults,
-    required this.articles,
-  });
+  final String? name;
+  final String? domain;
 
-  factory NewsResponse.fromJson(Map<String, dynamic> json) {
-    return NewsResponse(
-      status: json['status']?.toString(),
-      totalResults: json['totalResults'] as int? ?? 0,
-      articles:
-          (json['articles'] as List<dynamic>?)
-              ?.map(
-                (article) => Article.fromJson(article as Map<String, dynamic>),
-              )
-              .toList() ??
-          [],
-    );
+  factory Publisher.fromJson(Map<String, dynamic> json) {
+    String? clean(Object? v) {
+      final t = v?.toString().trim();
+      return t == null || t.isEmpty ? null : t;
+    }
+
+    return Publisher(name: clean(json['name']), domain: clean(json['domain']));
   }
 
-  Map<String, dynamic> toJson() {
-    return {
-      'status': status,
-      'totalResults': totalResults,
-      'articles': articles.map((article) => article.toJson()).toList(),
-    };
-  }
+  Map<String, dynamic> toJson() => {'name': name, 'domain': domain};
 }

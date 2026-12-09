@@ -1,669 +1,496 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:get/get.dart';
-import 'package:zernews/controllers/search_page_controller.dart';
-import '../controllers/news_controller.dart';
-import '../controllers/theme_controller.dart';
-import '../widgets/news_card.dart';
 
+import '../controllers/search_page_controller.dart';
+import '../controllers/shell_controller.dart';
+import '../models/news_filters.dart';
+import '../theme/glass_surface.dart';
+import '../theme/tokens.dart';
+import '../utils/error_text.dart';
+import '../utils/formatting.dart';
+import '../widgets/article_row.dart';
+import '../widgets/fade_slide_in.dart';
+import '../widgets/freshness_badge.dart';
+import '../widgets/inset_group.dart';
+import '../widgets/pill.dart';
+import '../widgets/pressable.dart';
+import '../widgets/search_field.dart';
+import '../widgets/search_filter_sheet.dart';
+import '../widgets/section_header.dart';
+import '../widgets/settings_sheet.dart';
+import '../widgets/skeletons.dart';
+import '../widgets/state_view.dart';
+import '../widgets/zer_nav_bar.dart';
+import 'detail_page.dart';
+
+/// Search and filter screen. Results come from the ZERNEWS API; every row
+/// opens the detail page, which links to the original article.
 class SearchPage extends StatefulWidget {
+  const SearchPage({super.key});
+
   @override
   State<SearchPage> createState() => _SearchPageState();
 }
 
-class _SearchPageState extends State<SearchPage>
-    with SingleTickerProviderStateMixin {
-  final SearchPageController searchController = Get.put(SearchPageController());
-  final NewsController newsController = Get.find<NewsController>();
-  final ThemeController themeController = Get.find<ThemeController>();
-
-  late AnimationController _animationController;
-  late Animation<double> _fadeAnimation;
-  late Animation<double> _slideAnimation;
-
-  // Color palette yang kreatif
-  static const Color primaryColor = Color(0xFFFF6B6B);
-  static const Color secondaryColor = Color(0xFF4ECDC4);
-  static const Color accentColor = Color(0xFFFFD166);
+class _SearchPageState extends State<SearchPage> {
+  late final SearchPageController c = searchController();
+  final ScrollController _scroll = ScrollController();
+  final List<Worker> _workers = [];
 
   @override
   void initState() {
     super.initState();
-
-    _animationController = AnimationController(
-      duration: const Duration(milliseconds: 800),
-      vsync: this,
-    );
-
-    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _animationController, curve: Curves.easeOutCubic),
-    );
-
-    _slideAnimation = Tween<double>(begin: 30.0, end: 0.0).animate(
-      CurvedAnimation(parent: _animationController, curve: Curves.easeOutBack),
-    );
-
-    _animationController.forward();
-
-    // Request focus setelah animasi dimulai
-    Future.delayed(const Duration(milliseconds: 300), () {
-      searchController.searchFocusNode.requestFocus();
+    c.refreshSuggestions();
+    _scroll.addListener(() {
+      if (_scroll.hasClients &&
+          _scroll.position.pixels > _scroll.position.maxScrollExtent - 600) {
+        c.loadMore();
+      }
     });
+    if (Get.isRegistered<ShellController>()) {
+      final shell = Get.find<ShellController>();
+      _workers.add(
+        ever<int>(shell.currentTab, (tab) {
+          if (tab == ShellController.search) c.refreshSuggestions();
+        }),
+      );
+      _workers.add(
+        ever<int>(shell.searchFocusRequest, (_) {
+          WidgetsBinding.instance.addPostFrameCallback(
+            (_) => c.focusNode.requestFocus(),
+          );
+        }),
+      );
+      if (shell.searchFocusRequest.value > 0) {
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => c.focusNode.requestFocus(),
+        );
+      }
+    }
   }
 
   @override
   void dispose() {
-    _animationController.dispose();
+    for (final w in _workers) {
+      w.dispose();
+    }
+    _scroll.dispose();
     super.dispose();
+  }
+
+  Future<void> _openFilters() async {
+    c.focusNode.unfocus();
+    final result = await showSearchFilterSheet(
+      context,
+      initial: c.filters.value,
+      capabilities: c.capabilities.value,
+      capabilitiesFailed: c.capabilitiesFailed.value,
+      isSearch: c.query.length >= SearchPageController.minQueryLength,
+      onRetryCapabilities: () => c.loadCapabilities(refresh: true),
+    );
+    if (result != null) c.applyFilters(result);
+  }
+
+  void _confirmClearHistory() {
+    showCupertinoModalPopup<void>(
+      context: context,
+      builder: (ctx) => CupertinoActionSheet(
+        message: const Text('Hapus semua riwayat pencarian di perangkat ini?'),
+        actions: [
+          CupertinoActionSheetAction(
+            isDestructiveAction: true,
+            onPressed: () {
+              Navigator.pop(ctx);
+              c.clearRecent();
+            },
+            child: const Text('Hapus riwayat'),
+          ),
+        ],
+        cancelButton: CupertinoActionSheetAction(
+          onPressed: () => Navigator.pop(ctx),
+          child: const Text('Batal'),
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.background,
-      body: SafeArea(
-        child: Column(
-          children: [
-            _buildSearchHeader(context),
-            Expanded(
-              child: AnimatedBuilder(
-                animation: _animationController,
-                builder: (context, child) {
-                  return Opacity(
-                    opacity: _fadeAnimation.value,
-                    child: Transform.translate(
-                      offset: Offset(0, _slideAnimation.value),
-                      child: child,
-                    ),
-                  );
-                },
-                child: _buildSearchBody(context),
-              ),
-            ),
-          ],
+    final t = context.zer;
+    return ColoredBox(
+      color: t.background,
+      child: CustomScrollView(
+        controller: _scroll,
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        physics: const BouncingScrollPhysics(
+          parent: AlwaysScrollableScrollPhysics(),
         ),
+        slivers: [
+          const ZerSliverBar(title: 'Cari'),
+          SliverPersistentHeader(
+            pinned: true,
+            delegate: _SearchHeaderDelegate(
+              child: _header(context),
+            ),
+          ),
+          SliverToBoxAdapter(child: Obx(() => _scope(context))),
+          SliverToBoxAdapter(child: Obx(() => _body(context))),
+          SliverToBoxAdapter(
+            child: Obx(
+              () => c.isLoadingMore.value
+                  ? const Padding(
+                      padding: EdgeInsets.all(Z.xl),
+                      child: CupertinoActivityIndicator(),
+                    )
+                  : const SizedBox.shrink(),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: SizedBox(height: Z.tabBarClearance(context)),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildSearchHeader(BuildContext context) {
-    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = Theme.of(context).colorScheme.surface;
-    final textColor = Theme.of(context).colorScheme.onSurface;
-
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: const BorderRadius.only(
-          bottomLeft: Radius.circular(24),
-          bottomRight: Radius.circular(24),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.1),
-            blurRadius: 20,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
+  Widget _header(BuildContext context) {
+    final t = context.zer;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: Z.pageInset),
       child: Row(
         children: [
-          // Back Button
-          _buildGlassButton(
-            onTap: () => Get.back(),
-            icon: Icons.arrow_back_rounded,
-            context: context,
-          ),
-          const SizedBox(width: 16),
-
-          // Search Field
           Expanded(
-            child: Container(
-              height: 56,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: isDarkMode
-                      ? [
-                          Colors.white.withOpacity(0.1),
-                          Colors.white.withOpacity(0.05),
-                        ]
-                      : [
-                          Colors.white.withOpacity(0.8),
-                          Colors.white.withOpacity(0.6),
-                        ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.white.withOpacity(0.2)),
-              ),
-              child: Row(
-                children: [
-                  const SizedBox(width: 16),
-                  Icon(
-                    Icons.search_rounded,
-                    color: textColor.withOpacity(0.7),
-                    size: 24,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: TextField(
-                      controller: searchController.searchTextController,
-                      focusNode: searchController.searchFocusNode,
-                      style: TextStyle(
-                        color: textColor,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w500,
+            child: SearchField(
+              controller: c.textController,
+              focusNode: c.focusNode,
+              height: Z.searchHeaderField,
+              onChanged: c.onQueryChanged,
+              onSubmitted: (_) => c.submit(),
+            ),
+          ),
+          const SizedBox(width: Z.sm),
+          Obx(() {
+            final n = c.filters.value.activeCount;
+            return Pressable(
+              semanticLabel: n == 0 ? 'Filter' : 'Filter, $n aktif',
+              onTap: _openFilters,
+              child: SizedBox(
+                width: Z.searchHeaderField,
+                height: Z.searchHeaderField,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Container(
+                      width: Z.searchHeaderField,
+                      height: Z.searchHeaderField,
+                      decoration: BoxDecoration(
+                        color: n > 0 ? t.accent : t.fill,
+                        borderRadius: BorderRadius.circular(Z.rField),
                       ),
-                      decoration: InputDecoration(
-                        hintText: 'Search news, topics, or stories...',
-                        hintStyle: TextStyle(
-                          color: textColor.withOpacity(0.5),
-                          fontSize: 16,
-                        ),
-                        border: InputBorder.none,
-                        contentPadding: EdgeInsets.zero,
+                      child: Icon(
+                        CupertinoIcons.slider_horizontal_3,
+                        color: n > 0 ? t.onAccent : t.secondaryLabel,
                       ),
-                      onSubmitted: (value) =>
-                          searchController.performSearch(value),
                     ),
-                  ),
-                  Obx(
-                    () => searchController.searchTextController.text.isNotEmpty
-                        ? IconButton(
-                            icon: Icon(
-                              Icons.clear_rounded,
-                              color: textColor.withOpacity(0.7),
+                    if (n > 0)
+                      Positioned(
+                        top: 2,
+                        right: 2,
+                        child: Container(
+                          constraints: const BoxConstraints(
+                            minWidth: 18,
+                            minHeight: 18,
+                          ),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: t.label,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Text(
+                            '$n',
+                            style: t.caption.copyWith(
+                              color: t.background,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
                             ),
-                            onPressed: searchController.clearSearch,
-                          )
-                        : const SizedBox(),
-                  ),
-                  const SizedBox(width: 8),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildGlassButton({
-    required VoidCallback onTap,
-    required IconData icon,
-    required BuildContext context,
-  }) {
-    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
-
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 50,
-        height: 50,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: isDarkMode
-                ? [
-                    Colors.white.withOpacity(0.1),
-                    Colors.white.withOpacity(0.05),
-                  ]
-                : [
-                    Colors.white.withOpacity(0.8),
-                    Colors.white.withOpacity(0.6),
+                          ),
+                        ),
+                      ),
                   ],
-          ),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.white.withOpacity(0.2)),
-        ),
-        child: Icon(
-          icon,
-          color: Theme.of(context).colorScheme.onSurface,
-          size: 24,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSearchBody(BuildContext context) {
-    return Obx(() {
-      final isLoading = newsController.isLoading.value;
-      final searchQuery = searchController.searchTextController.text;
-
-      if (isLoading) {
-        return _buildLoadingState(context);
-      }
-
-      if (searchQuery.isEmpty) {
-        return _buildInitialState(context);
-      }
-
-      if (newsController.articles.isEmpty) {
-        return _buildEmptyState(context);
-      }
-
-      return _buildSearchResults(context);
-    });
-  }
-
-  Widget _buildInitialState(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildSectionTitle('🔥 Trending Searches', context),
-          const SizedBox(height: 16),
-          _buildTrendingSearches(context),
-          const SizedBox(height: 32),
-          Obx(
-            () => searchController.recentSearches.isNotEmpty
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _buildSectionTitle('🕒 Recent Searches', context),
-                      const SizedBox(height: 16),
-                      _buildRecentSearches(context),
-                    ],
-                  )
-                : const SizedBox(),
-          ),
+                ),
+              ),
+            );
+          }),
         ],
       ),
     );
   }
 
-  Widget _buildSectionTitle(String title, BuildContext context) {
-    return Text(
-      title,
-      style: TextStyle(
-        fontSize: 20,
-        fontWeight: FontWeight.w800,
-        color: Theme.of(context).colorScheme.onSurface,
-        letterSpacing: -0.5,
-      ),
-    );
-  }
-
-  Widget _buildTrendingSearches(BuildContext context) {
-    final _ = Theme.of(context).colorScheme.onSurface;
-    final trendingTopics = [
-      {
-        'icon': Icons.trending_up_rounded,
-        'text': 'Technology',
-        'color': primaryColor,
-      },
-      {
-        'icon': Icons.currency_bitcoin_rounded,
-        'text': 'Crypto',
-        'color': secondaryColor,
-      },
-      {
-        'icon': Icons.health_and_safety_rounded,
-        'text': 'Health',
-        'color': accentColor,
-      },
-      {
-        'icon': Icons.sports_esports_rounded,
-        'text': 'Gaming',
-        'color': Colors.purpleAccent,
-      },
-      {
-        'icon': Icons.business_rounded,
-        'text': 'Business',
-        'color': Colors.blueAccent,
-      },
-      {
-        'icon': Icons.science_rounded,
-        'text': 'Science',
-        'color': Colors.greenAccent,
-      },
+  /// Active filters as removable chips plus "Hapus filter".
+  Widget _scope(BuildContext context) {
+    final t = context.zer;
+    final f = c.filters.value;
+    if (!f.hasAny) return const SizedBox.shrink();
+    final caps = c.capabilities.value;
+    final chips = <(String, NewsFilters)>[
+      if (f.country != null)
+        (countryName(f.country!), f.copyWith(country: null)),
+      if (f.language != null)
+        (languageName(f.language!), f.copyWith(language: null)),
+      if (f.category != null)
+        (
+          caps?.categories
+                  .where((e) => e.key == f.category)
+                  .map((e) => e.label)
+                  .firstOrNull ??
+              f.category!,
+          f.copyWith(category: null),
+        ),
+      if (f.date != DateRangeFilter.any)
+        (
+          switch (f.date) {
+            DateRangeFilter.last24h => '24 jam',
+            DateRangeFilter.last7d => '7 hari',
+            DateRangeFilter.last30d => '30 hari',
+            _ => 'Rentang tanggal',
+          },
+          f.copyWith(date: DateRangeFilter.any, from: null, to: null),
+        ),
+      for (final d in f.domains)
+        (
+          caps?.publishers.where((p) => p.domain == d).map((p) => p.name).firstOrNull ?? d,
+          f.copyWith(domains: [...f.domains]..remove(d)),
+        ),
     ];
-
-    return Wrap(
-      spacing: 12,
-      runSpacing: 12,
-      children: trendingTopics.map((topic) {
-        return _buildTopicChip(
-          icon: topic['icon'] as IconData,
-          text: topic['text'] as String,
-          color: topic['color'] as Color,
-          context: context,
-        );
-      }).toList(),
-    );
-  }
-
-  Widget _buildTopicChip({
-    required IconData icon,
-    required String text,
-    required Color color,
-    required BuildContext context,
-  }) {
-    final textColor = Theme.of(context).colorScheme.onSurface;
-
-    return Container(
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.15),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withOpacity(0.3)),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(20),
-          onTap: () => searchController.performSearch(text),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, size: 18, color: color),
-                const SizedBox(width: 8),
-                Text(
-                  text,
-                  style: TextStyle(
-                    color: textColor,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildRecentSearches(BuildContext context) {
-    final _ = Theme.of(context).colorScheme.onSurface;
-    final _ = Theme.of(context).colorScheme.surface;
-
-    return Column(
-      children: searchController.recentSearches.map((search) {
-        return _buildRecentSearchItem(search, context);
-      }).toList(),
-    );
-  }
-
-  Widget _buildRecentSearchItem(String search, BuildContext context) {
-    final textColor = Theme.of(context).colorScheme.onSurface;
-    final bgColor = Theme.of(context).colorScheme.surface;
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: () => searchController.performSearch(search),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.history_rounded,
-                  color: textColor.withOpacity(0.6),
-                  size: 20,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    search,
-                    style: TextStyle(
-                      color: textColor,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
-                IconButton(
-                  icon: Icon(
-                    Icons.close_rounded,
-                    color: textColor.withOpacity(0.4),
-                    size: 18,
-                  ),
-                  onPressed: () => searchController.removeRecentSearch(search),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildLoadingState(BuildContext context) {
-    final textColor = Theme.of(context).colorScheme.onSurface;
-
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+    return SizedBox(
+      height: Z.minTouch,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.symmetric(horizontal: Z.pageInset),
         children: [
-          Container(
-            width: 80,
-            height: 80,
-            decoration: BoxDecoration(
-              color: primaryColor.withOpacity(0.1),
-              shape: BoxShape.circle,
+          for (final chip in chips)
+            Padding(
+              padding: const EdgeInsets.only(right: Z.sm),
+              child: Pill(
+                label: chip.$1,
+                selected: true,
+                icon: CupertinoIcons.xmark,
+                onTap: () => c.applyFilters(chip.$2),
+              ),
             ),
-            child: CircularProgressIndicator(
-              color: primaryColor,
-              strokeWidth: 3,
+          CupertinoButton(
+            minimumSize: const Size(Z.minTouch, Z.minTouch),
+            padding: const EdgeInsets.symmetric(horizontal: Z.sm),
+            onPressed: c.clearFilters,
+            child: Text(
+              'Hapus filter',
+              style: t.callout.copyWith(color: t.accent),
             ),
-          ),
-          const SizedBox(height: 24),
-          Text(
-            'Searching...',
-            style: TextStyle(
-              fontSize: 18,
-              color: textColor,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Looking for "${searchController.searchTextController.text}"',
-            style: TextStyle(fontSize: 14, color: textColor.withOpacity(0.7)),
-            textAlign: TextAlign.center,
           ),
         ],
       ),
     );
   }
 
-  Widget _buildEmptyState(BuildContext context) {
-    final textColor = Theme.of(context).colorScheme.onSurface;
-    final bgColor = Theme.of(context).colorScheme.surface;
+  Widget _body(BuildContext context) {
+    final status = c.status.value;
+    switch (status) {
+      case SearchStatus.idle:
+        return _idle(context);
+      case SearchStatus.tooShort:
+        return StateView.empty(
+          icon: CupertinoIcons.text_cursor,
+          title: 'Ketik sedikit lagi',
+          message:
+              'Masukkan minimal ${SearchPageController.minQueryLength} huruf '
+              'untuk mulai mencari.',
+        );
+      case SearchStatus.typing:
+      case SearchStatus.loading:
+        if (c.results.isNotEmpty) {
+          return Opacity(opacity: 0.5, child: _results(context));
+        }
+        return const Padding(
+          padding: EdgeInsets.only(top: Z.sm),
+          child: RowsSkeleton(count: 4),
+        );
+      case SearchStatus.results:
+        return _results(context);
+      case SearchStatus.empty:
+        return StateView.noResults(
+          query: c.query,
+          actionLabel: c.filters.value.hasAny ? 'Hapus filter' : null,
+          onAction: c.filters.value.hasAny ? c.clearFilters : null,
+        );
+      case SearchStatus.error:
+        final e = c.error.value;
+        return StateView.error(
+          kind: e?.kind,
+          message: e == null ? 'Terjadi kesalahan. Coba lagi.' : describeNewsError(e),
+          onRetry: c.submit,
+        );
+    }
+  }
 
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+  Widget _results(BuildContext context) {
+    final items = c.results.toList();
+    final freshness = c.freshness.value;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (freshness != null)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Z.pageInset),
+            child: FreshnessLine(freshness, resultCount: c.found.value),
+          ),
+        InsetGroup(
           children: [
-            Container(
-              width: 120,
-              height: 120,
-              decoration: BoxDecoration(
-                color: bgColor,
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.1),
-                    blurRadius: 10,
-                    offset: const Offset(0, 5),
-                  ),
-                ],
-              ),
-              child: Icon(
-                Icons.search_off_rounded,
-                size: 50,
-                color: textColor.withOpacity(0.5),
-              ),
-            ),
-            const SizedBox(height: 24),
-            Text(
-              'No Results Found',
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.w800,
-                color: textColor,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'We couldn\'t find any matches for\n"${searchController.searchTextController.text}"',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 16,
-                color: textColor.withOpacity(0.7),
-                height: 1.5,
-              ),
-            ),
-            const SizedBox(height: 32),
-            Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [primaryColor, secondaryColor],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
+            for (var i = 0; i < items.length; i++)
+              FadeSlideIn(
+                key: ValueKey(items[i].url),
+                index: i,
+                child: ArticleRow(
+                  article: items[i],
+                  showExcerpt: true,
+                  onTap: () {
+                    c.onResultOpened();
+                    openArticleDetail(context, items[i]);
+                  },
                 ),
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: [
-                  BoxShadow(
-                    color: primaryColor.withOpacity(0.3),
-                    blurRadius: 20,
-                    offset: const Offset(0, 10),
-                  ),
-                ],
               ),
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(16),
-                  onTap: searchController.clearSearch,
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _idle(BuildContext context) {
+    final t = context.zer;
+    final recent = c.recentSearches.toList();
+    final topics = c.suggestions.toList();
+    if (recent.isEmpty && topics.isEmpty) {
+      return const StateView.empty(
+        icon: CupertinoIcons.search,
+        title: 'Cari berita',
+        message:
+            'Ketik topik, tokoh, atau penerbit. Saring menurut lokasi, bahasa, '
+            'kategori, dan tanggal lewat tombol filter.',
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (recent.isNotEmpty) ...[
+          const SizedBox(height: Z.sm),
+          SectionHeader(
+            'Pencarian terakhir',
+            actionLabel: 'Hapus',
+            onAction: _confirmClearHistory,
+          ),
+          InsetGroup(
+            children: [
+              for (final r in recent)
+                Pressable(
+                  onTap: () => c.useRecent(r),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 24,
-                      vertical: 16,
-                    ),
+                    padding: const EdgeInsets.only(left: Z.lg),
                     child: Row(
-                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.explore_rounded, color: Colors.white),
-                        const SizedBox(width: 12),
-                        Text(
-                          'Browse Trending Topics',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
+                        Icon(
+                          CupertinoIcons.clock,
+                          size: 18,
+                          color: t.secondaryLabel,
+                        ),
+                        const SizedBox(width: Z.md),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: Z.md,
+                            ),
+                            child: Text(
+                              r,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: t.callout.copyWith(color: t.label),
+                            ),
+                          ),
+                        ),
+                        Semantics(
+                          button: true,
+                          label: 'Hapus "$r" dari riwayat',
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => c.removeRecent(r),
+                            child: SizedBox(
+                              width: Z.minTouch,
+                              height: Z.minTouch,
+                              child: Icon(
+                                CupertinoIcons.xmark,
+                                size: 16,
+                                color: t.tertiaryLabel,
+                              ),
+                            ),
                           ),
                         ),
                       ],
                     ),
                   ),
                 ),
-              ),
+            ],
+          ),
+        ],
+        if (topics.isNotEmpty) ...[
+          const SizedBox(height: Z.sectionGap),
+          const SectionHeader('Topik dari berita terkini'),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Z.pageInset),
+            child: Wrap(
+              spacing: Z.sm,
+              children: [
+                for (final topic in topics)
+                  Pill(label: topic, onTap: () => c.useRecent(topic)),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Pinned glass header that holds the search field and the filter button.
+class _SearchHeaderDelegate extends SliverPersistentHeaderDelegate {
+  _SearchHeaderDelegate({required this.child});
+
+  final Widget child;
+
+  static const double _height = Z.searchHeaderField + Z.lg;
+
+  @override
+  double get minExtent => _height;
+  @override
+  double get maxExtent => _height;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlaps) {
+    final t = context.zer;
+    final content = Align(alignment: Alignment.center, child: child);
+    if (!overlaps) return content;
+    return GlassSurface(
+      border: false,
+      child: Stack(
+        children: [
+          content,
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: Container(height: Z.hairline, color: t.separator),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildSearchResults(BuildContext context) {
-    final textColor = Theme.of(context).colorScheme.onSurface;
-    final bgColor = Theme.of(context).colorScheme.surface;
-
-    return Column(
-      children: [
-        // Header Results
-        Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: bgColor,
-            border: Border(
-              bottom: BorderSide(color: textColor.withOpacity(0.1)),
-            ),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                '${newsController.articles.length} results found',
-                style: TextStyle(
-                  color: textColor,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: bgColor,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: textColor.withOpacity(0.1)),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.sort_rounded,
-                      color: textColor.withOpacity(0.7),
-                      size: 16,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      'Relevance',
-                      style: TextStyle(
-                        color: textColor.withOpacity(0.7),
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-
-        // Results List
-        Expanded(
-          child: ListView.builder(
-            padding: const EdgeInsets.all(16),
-            itemCount: newsController.articles.length,
-            itemBuilder: (context, index) {
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 16),
-                child: NewsCard(
-                  article: newsController.articles[index],
-                  showFavoriteButton: true,
-                  isGrid: false,
-                ),
-              );
-            },
-          ),
-        ),
-      ],
-    );
-  }
+  @override
+  bool shouldRebuild(covariant _SearchHeaderDelegate old) => true;
 }
