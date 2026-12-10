@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ZerNews: Berita Indonesia Terkini dari Berbagai Sumber</title>
+  <meta name="description" content="ZerNews merangkum berita Indonesia dan dunia terkini dari penerbit tepercaya seperti ANTARA dalam satu tempat. Baca, cari, dan simpan berita untuk nanti, gratis di browser.">
+  <link rel="canonical" href="https://zainularkaanalinsi.github.io/NEWS_APP_2025/">
+  <meta name="theme-color" content="#D7263D">
+  <meta name="robots" content="index, follow">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="ZerNews">
+  <meta property="og:title" content="ZerNews: Berita Indonesia Terkini">
+  <meta property="og:description" content="Berita Indonesia dan dunia dari penerbit tepercaya, dirangkum rapi dalam satu tempat.">
+  <meta property="og:url" content="https://zainularkaanalinsi.github.io/NEWS_APP_2025/">
+  <meta property="og:image" content="https://zainularkaanalinsi.github.io/NEWS_APP_2025/icons/Icon-512.png">
+  <meta property="og:locale" content="id_ID">
+  <meta name="twitter:card" content="summary">
+
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "ZerNews",
+    "url": "https://zainularkaanalinsi.github.io/NEWS_APP_2025/",
+    "applicationCategory": "NewsApplication",
+    "operatingSystem": "Web, Android",
+    "inLanguage": "id",
+    "description": "Aplikasi berita Indonesia: berita terkini dari berbagai penerbit, pencarian, kategori, berita daerah Nusantara, dan daftar simpan.",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "IDR" }
+  }
+  </script>
+
+  <style>
+    :root {
+      --bg: #F2F2F7;
+      --surface: #FFFFFF;
+      --label: #0B0B0F;
+      --secondary: #5B5B63;
+      --separator: rgba(60, 60, 67, 0.18);
+      --accent: #D7263D;
+      --accent-fill: #D7263D;
+      --radius: 18px;
+      color-scheme: light dark;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #000000;
+        --surface: #1C1C1E;
+        --label: #F5F5F7;
+        --secondary: #A1A1AA;
+        --separator: rgba(84, 84, 88, 0.55);
+        --accent: #FF4D5E;
+      }
+    }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--label);
+      font: 17px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+    a { color: inherit; }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 0 20px; }
+
+    header.top {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 18px 0;
+    }
+    .brand { font-weight: 800; font-size: 20px; letter-spacing: -0.02em; color: var(--accent); text-decoration: none; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-height: 44px; padding: 0 22px; border-radius: 999px;
+      background: var(--accent-fill); color: #fff; font-weight: 600; text-decoration: none;
+    }
+    .btn:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    .btn.small { min-height: 36px; padding: 0 16px; font-size: 15px; }
+
+    .hero { padding: 48px 0 40px; }
+    .kicker { text-transform: uppercase; letter-spacing: 0.08em; font-size: 13px; font-weight: 700; color: var(--accent); margin: 0 0 12px; }
+    h1 { font-size: clamp(34px, 7vw, 56px); line-height: 1.05; letter-spacing: -0.03em; margin: 0 0 16px; max-width: 14ch; }
+    .lead { font-size: 19px; color: var(--secondary); max-width: 46ch; margin: 0 0 28px; }
+    .note { font-size: 14px; color: var(--secondary); margin-top: 12px; }
+
+    section { padding: 32px 0; border-top: 1px solid var(--separator); }
+    h2 { font-size: 26px; letter-spacing: -0.02em; margin: 0 0 6px; }
+    .sub { color: var(--secondary); margin: 0 0 20px; }
+
+    .headlines { list-style: none; margin: 0; padding: 0; background: var(--surface); border-radius: var(--radius); overflow: hidden; }
+    .headlines li + li { border-top: 1px solid var(--separator); }
+    .headlines a { display: block; padding: 16px 18px; text-decoration: none; }
+    .headlines a:hover h3 { text-decoration: underline; }
+    .headlines h3 { font-size: 17px; line-height: 1.35; margin: 0 0 4px; font-weight: 600; }
+    .meta { font-size: 13px; color: var(--secondary); }
+    .meta b { color: var(--accent); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; font-size: 12px; }
+    .status { padding: 18px; color: var(--secondary); }
+
+    .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .feature { background: var(--surface); border-radius: var(--radius); padding: 18px; }
+    .feature h3 { font-size: 17px; margin: 0 0 6px; }
+    .feature p { margin: 0; color: var(--secondary); font-size: 15px; }
+
+    .cats { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 0; list-style: none; }
+    .cats li { background: var(--surface); border-radius: 999px; padding: 6px 14px; font-size: 15px; }
+
+    footer { padding: 32px 0 48px; color: var(--secondary); font-size: 14px; border-top: 1px solid var(--separator); }
+    footer p { margin: 0 0 6px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <a class="brand" href="./">ZerNews</a>
+      <a class="btn small" href="app/">Buka aplikasi</a>
+    </header>
+
+    <main>
+      <div class="hero">
+        <p class="kicker">Berita Indonesia</p>
+        <h1>Kabar Indonesia dan dunia, dalam satu tempat.</h1>
+        <p class="lead">ZerNews mengumpulkan berita terkini dari penerbit tepercaya, lalu menyajikannya rapi dan mudah dibaca. Cari topik, ikuti berita daerah, dan simpan yang ingin dibaca nanti.</p>
+        <a class="btn" href="app/">Baca berita sekarang</a>
+        <p class="note">Gratis, langsung di browser. Tanpa daftar akun.</p>
+      </div>
+
+      <section aria-labelledby="terkini">
+        <h2 id="terkini">Berita terkini</h2>
+        <p class="sub">Judul terbaru dari penerbit. Ketuk untuk membaca di situs aslinya.</p>
+        <ul class="headlines" id="headlines">
+          <li class="status" id="headlines-status">Memuat berita terbaru…</li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="fitur">
+        <h2 id="fitur">Yang bisa kamu lakukan</h2>
+        <p class="sub">Dirancang untuk membaca cepat di HP maupun laptop.</p>
+        <div class="features">
+          <div class="feature">
+            <h3>Berita utama per kategori</h3>
+            <p>Umum, dunia, bisnis, hiburan, kesehatan, sains, olahraga, dan teknologi.</p>
+          </div>
+          <div class="feature">
+            <h3>Cari berita</h3>
+            <p>Temukan berita berdasarkan kata kunci, topik, atau penerbit.</p>
+          </div>
+          <div class="feature">
+            <h3>Nusantara</h3>
+            <p>Ikuti kabar dari berbagai daerah di Indonesia.</p>
+          </div>
+          <div class="feature">
+            <h3>Simpan untuk nanti</h3>
+            <p>Tandai berita dan baca kapan saja. Terhapus tidak sengaja? Tinggal urungkan.</p>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="kategori">
+        <h2 id="kategori">Kategori</h2>
+        <ul class="cats">
+          <li>Umum</li><li>Dunia</li><li>Bisnis</li><li>Hiburan</li>
+          <li>Kesehatan</li><li>Sains</li><li>Olahraga</li><li>Teknologi</li>
+        </ul>
+      </section>
+    </main>
+
+    <footer>
+      <p>ZerNews menampilkan judul dan ringkasan dari penerbit asli dan selalu menautkan ke artikelnya. Hak cipta setiap artikel milik penerbitnya.</p>
+      <p><a href="app/">Buka aplikasi ZerNews</a> · <a href="https://github.com/ZainulArkaanAlinsi/NEWS_APP_2025">Kode sumber</a></p>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      var API = 'https://zernews-api.onrender.com/api/news/top?category=general';
+      var list = document.getElementById('headlines');
+      var status = document.getElementById('headlines-status');
+
+      function timeAgo(iso) {
+        var d = new Date(iso);
+        if (isNaN(d)) return '';
+        var m = Math.round((Date.now() - d.getTime()) / 60000);
+        if (m < 1) return 'Baru saja';
+        if (m < 60) return m + ' mnt lalu';
+        var h = Math.round(m / 60);
+        if (h < 24) return h + ' jam lalu';
+        return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+      }
+
+      function safeUrl(u) {
+        try { var p = new URL(u); return p.protocol === 'https:' || p.protocol === 'http:' ? p.href : null; }
+        catch (e) { return null; }
+      }
+
+      var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+      var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 70000);
+      setTimeout(function () {
+        if (status.isConnected) status.textContent = 'Server sedang bangun, tunggu sebentar…';
+      }, 6000);
+
+      fetch(API, ctrl ? { signal: ctrl.signal } : {})
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(function (body) {
+          clearTimeout(timer);
+          var items = (body && body.data || []).filter(function (a) { return a.title && safeUrl(a.url); }).slice(0, 8);
+          if (!items.length) throw new Error('empty');
+          list.textContent = '';
+          items.forEach(function (a) {
+            var li = document.createElement('li');
+            var link = document.createElement('a');
+            link.href = safeUrl(a.url);
+            link.rel = 'noopener';
+            link.target = '_blank';
+            var h3 = document.createElement('h3');
+            h3.textContent = a.title;
+            var meta = document.createElement('div');
+            meta.className = 'meta';
+            var pub = document.createElement('b');
+            pub.textContent = (a.publisher && a.publisher.name) || '';
+            meta.appendChild(pub);
+            var t = a.published_at ? timeAgo(a.published_at) : '';
+            if (t) meta.appendChild(document.createTextNode(' · ' + t));
+            link.appendChild(h3);
+            link.appendChild(meta);
+            li.appendChild(link);
+            list.appendChild(li);
+          });
+        })
+        .catch(function () {
+          clearTimeout(timer);
+          status.innerHTML = '';
+          status.appendChild(document.createTextNode('Berita belum bisa dimuat. '));
+          var a = document.createElement('a');
+          a.href = 'app/';
+          a.textContent = 'Buka aplikasinya';
+          status.appendChild(a);
+          status.appendChild(document.createTextNode(' untuk mencoba lagi.'));
+        });
+    })();
+  </script>
+</body>
+</html>

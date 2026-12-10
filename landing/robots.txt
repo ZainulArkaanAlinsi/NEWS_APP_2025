@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://zainularkaanalinsi.github.io/NEWS_APP_2025/sitemap.xml

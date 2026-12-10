@@ -34,14 +34,23 @@ jobs:
       - name: Build web
         run: >
           flutter build web --release
-          --base-href /${{ github.event.repository.name }}/
+          --base-href /${{ github.event.repository.name }}/app/
           --dart-define=ZERNEWS_API_URL=https://zernews-api.onrender.com
+
+      # Plain HTML landing page at the root so search engines can read it; the Flutter app lives under app/.
+      - name: Assemble site
+        run: |
+          mkdir -p site
+          cp -r landing/. site/
+          cp web/favicon.png site/
+          cp -r web/icons site/icons
+          cp -r build/web site/app
 
       - uses: actions/configure-pages@v5
 
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: build/web
+          path: site
 
   deploy:
     needs: build
