@@ -115,12 +115,12 @@ class ZerTokens extends ThemeExtension<ZerTokens> {
     tertiaryLabel: Color(0xFFAEAEB2),
     accent: Color(0xFFD7263D),
     onAccent: Color(0xFFFFFFFF),
-    success: Color(0xFF248A3D),
+    success: Color(0xFF146A2A),
     warning: Color(0xFFB25000),
     danger: Color(0xFFD70015),
     glassTint: Color(0xB8FFFFFF),
     glassStroke: Color(0x99FFFFFF),
-    barTint: Color(0xE6F9F9F9),
+    barTint: Color(0xF5F9F9F9),
     sheetBackground: Color(0xFFF2F2F7),
     sheetGroup: Color(0xFFFFFFFF),
     frameBackdrop: Color(0xFFE5E5EA),
@@ -143,22 +143,26 @@ class ZerTokens extends ThemeExtension<ZerTokens> {
     danger: Color(0xFFFF453A),
     glassTint: Color(0xB81C1C1E),
     glassStroke: Color(0x26FFFFFF),
-    barTint: Color(0xEB1C1C1E),
+    barTint: Color(0xF51C1C1E),
     sheetBackground: Color(0xFF1C1C1E),
     sheetGroup: Color(0xFF2C2C2E),
     frameBackdrop: Color(0xFF0A0A0B),
   );
 
   // Typography (iOS text styles, platform font).
-  TextStyle _t(double size, double height, FontWeight w, double track,
-          [Color? color]) =>
-      TextStyle(
-        fontSize: size,
-        height: height / size,
-        fontWeight: w,
-        letterSpacing: track,
-        color: color ?? label,
-      );
+  TextStyle _t(
+    double size,
+    double height,
+    FontWeight w,
+    double track, [
+    Color? color,
+  ]) => TextStyle(
+    fontSize: size,
+    height: height / size,
+    fontWeight: w,
+    letterSpacing: track,
+    color: color ?? label,
+  );
 
   TextStyle get largeTitle => _t(34, 41, FontWeight.w700, -0.4);
   TextStyle get title1 => _t(28, 34, FontWeight.w700, -0.3);
@@ -170,6 +174,9 @@ class ZerTokens extends ThemeExtension<ZerTokens> {
   TextStyle get subhead => _t(15, 20, FontWeight.w400, -0.1, secondaryLabel);
   TextStyle get footnote => _t(13, 18, FontWeight.w500, 0, secondaryLabel);
   TextStyle get caption => _t(12, 16, FontWeight.w500, 0, secondaryLabel);
+
+  /// Publisher kicker above a headline: small caps feel, tracked, quiet.
+  TextStyle get kicker => _t(12, 16, FontWeight.w700, 0.6, secondaryLabel);
 
   /// Card shadow: light theme only.
   List<BoxShadow> get cardShadow => dark

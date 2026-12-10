@@ -7,7 +7,7 @@ import '../utils/formatting.dart';
 import 'article_image.dart';
 import 'pressable.dart';
 
-/// Lead story: 16:10 photo with a bottom scrim and the publisher, headline
+/// Lead story: 4:3 photo with a bottom scrim and the publisher, headline
 /// and time on top. Without a photo it is a `surface` card.
 class HeroCard extends StatelessWidget {
   const HeroCard({super.key, required this.article, this.onTap});
@@ -22,30 +22,51 @@ class HeroCard extends StatelessWidget {
     final time = shortTime(article.publishedAt);
     final publisher = article.publisherName;
     final scale = MediaQuery.textScalerOf(context).scale(1);
-    final lines = scale > 1.15 ? 3 : 4;
+    final lines = scale > 1.15 ? 2 : 3;
     final onImage = hasImage ? Colors.white : null;
 
     final text = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (publisher != null)
-          Text(
-            publisher,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: t.footnote.copyWith(
-              color: onImage ?? t.accent,
-              fontWeight: FontWeight.w600,
+        // Signature: the one place the crimson accent marks content.
+        Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: Z.sm,
+                vertical: 2,
+              ),
+              decoration: BoxDecoration(
+                // Light-mode crimson in both themes: white on it is 4.96:1
+                // (the brighter dark accent would only give 3.2:1).
+                color: ZerTokens.light.accent,
+                borderRadius: BorderRadius.circular(Z.xs + 2),
+              ),
+              child: Text('UTAMA', style: t.kicker.copyWith(color: t.onAccent)),
             ),
-          ),
+            if (publisher != null) ...[
+              const SizedBox(width: Z.sm),
+              Flexible(
+                child: Text(
+                  publisher.toUpperCase(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: t.kicker.copyWith(
+                    color: hasImage ? Colors.white : t.secondaryLabel,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
         Padding(
           padding: const EdgeInsets.symmetric(vertical: Z.xs),
           child: Text(
             article.title,
             maxLines: lines,
             overflow: TextOverflow.ellipsis,
-            style: t.title2.copyWith(color: onImage ?? t.label),
+            style: t.title1.copyWith(color: onImage ?? t.label),
           ),
         ),
         if (time != null)
@@ -60,7 +81,7 @@ class HeroCard extends StatelessWidget {
 
     final card = hasImage
         ? AspectRatio(
-            aspectRatio: 16 / 10,
+            aspectRatio: 4 / 3,
             child: Stack(
               fit: StackFit.expand,
               children: [
@@ -68,25 +89,17 @@ class HeroCard extends StatelessWidget {
                 const DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      begin: Alignment.center,
+                      begin: Alignment(0, -0.1),
                       end: Alignment.bottomCenter,
-                      colors: [Color(0x00000000), Color(0xB3000000)],
+                      colors: [Color(0x00000000), Color(0xD9000000)],
                     ),
                   ),
                 ),
-                Positioned(
-                  left: Z.lg,
-                  right: Z.lg,
-                  bottom: Z.lg,
-                  child: text,
-                ),
+                Positioned(left: Z.lg, right: Z.lg, bottom: Z.lg, child: text),
               ],
             ),
           )
-        : Padding(
-            padding: const EdgeInsets.all(Z.lg),
-            child: text,
-          );
+        : Padding(padding: const EdgeInsets.all(Z.lg), child: text);
 
     return Pressable(
       onTap: onTap ?? () => openArticleDetail(context, article),

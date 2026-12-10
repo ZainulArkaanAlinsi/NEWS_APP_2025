@@ -89,7 +89,7 @@ class StateView extends StatelessWidget {
       key: key,
       icon: icon,
       title: title,
-      message: message,
+      message: _withoutTitle(message, title),
       actionLabel: onRetry == null ? null : 'Coba lagi',
       onAction: onRetry,
     );
@@ -117,11 +117,7 @@ class StateView extends StatelessWidget {
             const SizedBox(height: Z.lg),
             Text(title, style: t.title3, textAlign: TextAlign.center),
             const SizedBox(height: Z.xs + 2),
-            Text(
-              message,
-              style: t.subhead,
-              textAlign: TextAlign.center,
-            ),
+            Text(message, style: t.subhead, textAlign: TextAlign.center),
             if (actionLabel != null) ...[
               const SizedBox(height: Z.lg),
               CupertinoButton.filled(
@@ -144,4 +140,15 @@ class StateView extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Error texts start with the same words as the title ("Tidak ada koneksi.
+/// Periksa..."), which reads twice under the title. Drop the repeat.
+String _withoutTitle(String message, String title) {
+  if (!message.toLowerCase().startsWith(title.toLowerCase())) return message;
+  final rest = message
+      .substring(title.length)
+      .replaceFirst(RegExp(r'^[\s.,:;—-]+'), '');
+  if (rest.isEmpty) return message;
+  return rest[0].toUpperCase() + rest.substring(1);
 }

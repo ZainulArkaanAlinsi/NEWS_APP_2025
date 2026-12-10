@@ -39,12 +39,12 @@ icons, a stack of identical big cards, or motion on every section.
 | `tertiaryLabel` | `#AEAEB2` | `#636366` | Placeholders, disabled |
 | `accent` | `#D7263D` | `#FF4D5E` | Brand, primary action, selected state |
 | `onAccent` | `#FFFFFF` | `#FFFFFF` | Text on accent |
-| `success` | `#248A3D` | `#30D158` | "Live" badge |
+| `success` | `#146A2A` | `#30D158` | "Live" badge (light value darkened to 4.9:1 on the badge tint) |
 | `warning` | `#B25000` | `#FF9F0A` | "Saved" and "RSS fallback" badges, notices |
 | `danger` | `#D70015` | `#FF453A` | Errors |
 | `glassTint` | `#FFFFFFB8` | `#1C1C1EB8` | Glass fill over the blur |
 | `glassStroke` | `#FFFFFF99` | `#FFFFFF26` | Glass 0.5 px edge highlight |
-| `barTint` | `#F9F9F9E6` | `#1C1C1EEB` | Denser glass fill for the floating tab bar (legible over photos) |
+| `barTint` | `#F9F9F9F5` | `#1C1C1EF5` | Denser glass fill for the floating tab bar (legible over photos) |
 | `sheetBackground` | `#F2F2F7` | `#1C1C1E` | Modal sheet body (one tone above the page in dark) |
 | `sheetGroup` | `#FFFFFF` | `#2C2C2E` | Grouped rows inside sheets |
 | `frameBackdrop` | `#E5E5EA` | `#0A0A0B` | Around the app column on wide windows |
@@ -66,8 +66,8 @@ consistent across platforms.
 | Style | Size / line height | Weight | Tracking | Use |
 |---|---|---|---|---|
 | `largeTitle` | 34 / 41 | 700 | -0.4 | Tab page titles |
-| `title1` | 28 / 34 | 700 | -0.3 | Detail headline |
-| `title2` | 22 / 28 | 700 | -0.2 | Hero card headline |
+| `title1` | 28 / 34 | 700 | -0.3 | Detail and hero headline |
+| `title2` | 22 / 28 | 700 | -0.2 | Sheet titles |
 | `title3` | 20 / 25 | 600 | -0.2 | Section headers |
 | `headline` | 17 / 22 | 600 | -0.2 | Row headline |
 | `body` | 17 / 24 | 400 | -0.2 | Excerpts on detail |
@@ -75,10 +75,14 @@ consistent across platforms.
 | `subhead` | 15 / 20 | 400 | -0.1 | Row excerpt |
 | `footnote` | 13 / 18 | 500 | 0 | Publisher, meta, badges |
 | `caption` | 12 / 16 | 500 | 0 | Copyright, helper text |
+| `kicker` | 12 / 16 | 700 | 0.6 | Publisher above a headline, uppercase |
 
-Publisher names use `footnote`, weight 600, in `accent` in lists and in
-`label` on detail. The app must keep working with text scaling up to 1.3×.
-Long headlines are capped at 3 lines in rows and 4 lines in the hero.
+Publisher names above headlines use `kicker` (uppercase, `secondaryLabel`;
+white on the hero photo) and `label` on detail. The accent is not repeated
+on every row: it is spent on the hero's "UTAMA" capsule, the selected tab,
+and primary buttons. The app must keep working with text scaling up to 1.3×.
+Long headlines are capped at 3 lines in rows and in the hero (2 in the hero
+above 1.15× text scale).
 
 ## 4. Spacing, radius, elevation
 
@@ -124,9 +128,9 @@ and Latest pages become sections of Beranda.
 |---|---|
 | Splash | Wordmark on `background`. Shown for at most the time needed to init storage; no fake delay. |
 | Onboarding | 3 pages with real value statements, honest about coverage (see §9). Uses `CupertinoIcons` in an accent circle, a progress capsule, and Lanjut / Mulai buttons plus Lewati. |
-| Beranda | Large title (date line above it) → search pill (opens Cari) → freshness line → hero story → "Terkini" rows → category pills → "Jelajah Nusantara" section tiles → more rows with infinite scroll. Pull to refresh. |
+| Beranda | Large title (date line above it) → search pill (opens Cari) → category pills (they filter everything below) → freshness line → hero story → "Terkini" rows → "Jelajah Nusantara" section tiles → more rows with infinite scroll. Pull to refresh. |
 | Cari | Glass search header with a large field and a filter button → active scope chips and "Hapus filter" → states (§7) → results with pagination. |
-| Nusantara | Large title → segmented control (Indonesia, Nusantara, ASEAN, Dunia, Internasional) → freshness line → rows. Each tab loads only when first opened. |
+| Nusantara | Large title → scrolling section pills (Indonesia, Nusantara, ASEAN, Dunia, Internasional; five do not fit a segmented control at phone width) → freshness line → rows. Each tab loads only when first opened. |
 | Disimpan | Large title → saved rows (swipe to remove) → empty state with a way back to Beranda. |
 | Detail | Full-bleed image with scrim (or no image block when there is none) → glass toolbar (back, save, share) → publisher and time → headline (`title1`) → excerpt labeled "Ringkasan dari penerbit" → author and copyright → primary button "Baca selengkapnya di <publisher>" that opens the original URL. |
 | Filter sheet | A sheet with radius 28 and a grabber, grouped iOS-style sections: Lokasi, Bahasa, Kategori, Tanggal, Urutkan, Sumber. Each option row has a check mark. Unavailable options are dimmed and say why. Sticky "Terapkan" button. |
@@ -136,14 +140,16 @@ reached from the avatar button on Beranda, as a sheet.
 
 ## 7. Components
 
-- **HeroCard**: 16:10 image, radius `card`, bottom scrim. Shows the
-  publisher, a `title2` headline and the time over the image. Without an
-  image it uses a `surface` card with the headline at `title2`. The whole
+- **HeroCard** (the signature element): 4:3 image, radius `card`, bottom
+  scrim to 85% black. Shows a crimson "UTAMA" capsule (fixed `#D7263D` in
+  both themes, white text 4.96:1), the publisher kicker, a `title1` headline
+  and the time over the image. Without an image it uses a `surface` card
+  with the same text. The whole
   card is tappable.
 - **ArticleRow** (the default list item): text column on the left with the
-  publisher (`footnote`, accent), headline (`headline`, 3 lines), optional
+  publisher (`kicker`, uppercase, `secondaryLabel`), headline (`headline`, 3 lines), optional
   excerpt (`subhead`, 2 lines, in search results only) and meta (`footnote`:
-  time · country · language). On the right is an 84×84 thumbnail with radius
+  time · country · language; Indonesia, the default edition, is not named). On the right is an 84×84 thumbnail with radius
   `image`, shown only when an image exists. A trailing more button opens a
   context menu (Simpan, Bagikan, Buka sumber). Rows sit inside inset
   grouped sections with hairline separators.
@@ -157,7 +163,9 @@ reached from the avatar button on Beranda, as a sheet.
   - It sits next to "Diperbarui 2 mnt lalu". A tap shows the backend notice
     in a sheet.
 - **Pill / Chip**: height 34, `fill` background, label in `callout`.
-  - Selected: `accent` background with `onAccent` text.
+  - Selected: inverted `label` background with `background` text, weight
+    600 (17.6:1 light, 19.3:1 dark). White on the dark accent would be only
+    3.2:1, so the accent is not used for chips.
   - Disabled: 40% opacity.
 - **SegmentedControl**: iOS style, `fill` track with a sliding `surface`
   thumb.

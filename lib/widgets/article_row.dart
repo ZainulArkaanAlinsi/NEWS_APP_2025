@@ -16,7 +16,8 @@ import 'pressable.dart';
 String articleMeta(Article a, {DateTime? now}) {
   final parts = <String>[
     ?shortTime(a.publishedAt, now: now),
-    if (a.country != null) countryName(a.country!),
+    // Indonesia is the default edition, so only other countries are named.
+    if (a.country != null && a.country != 'id') countryName(a.country!),
     // The language is skipped when it only repeats the country (ID / ID).
     if (a.language != null && a.language != a.country)
       languageName(a.language!),
@@ -137,13 +138,10 @@ class _RowBody extends StatelessWidget {
             children: [
               if (publisher != null)
                 Text(
-                  publisher,
+                  publisher.toUpperCase(),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: t.footnote.copyWith(
-                    color: t.accent,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: t.kicker,
                 ),
               Padding(
                 padding: const EdgeInsets.only(top: Z.xs),
@@ -294,13 +292,10 @@ class _Preview extends StatelessWidget {
               children: [
                 if (publisher != null)
                   Text(
-                    publisher,
+                    publisher.toUpperCase(),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: t.footnote.copyWith(
-                      color: t.accent,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: t.kicker,
                   ),
                 const SizedBox(height: Z.xs),
                 Text(

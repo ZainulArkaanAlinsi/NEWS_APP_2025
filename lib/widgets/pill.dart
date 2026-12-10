@@ -4,7 +4,8 @@ import '../theme/tokens.dart';
 import '../utils/haptics.dart';
 import 'pressable.dart';
 
-/// Chip: 34 high, `fill` idle, `accent` selected, 40% opacity disabled.
+/// Chip: 34 high, `fill` idle, inverted `label` selected (accent is kept for
+/// primary actions; white on the dark accent is only 3.2:1), 40% disabled.
 /// The tap area is padded to 44.
 class Pill extends StatelessWidget {
   const Pill({
@@ -27,14 +28,14 @@ class Pill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.zer;
-    final fg = selected ? t.onAccent : t.label;
+    final fg = selected ? t.background : t.label;
     final pill = AnimatedContainer(
       duration: context.motion(Z.state),
       curve: Z.curve,
       height: Z.pillHeight,
       padding: const EdgeInsets.symmetric(horizontal: Z.lg),
       decoration: BoxDecoration(
-        color: selected ? t.accent : t.fill,
+        color: selected ? t.label : t.fill,
         borderRadius: BorderRadius.circular(Z.rPill),
       ),
       child: Row(
@@ -44,7 +45,13 @@ class Pill extends StatelessWidget {
             Icon(icon, size: 16, color: fg),
             const SizedBox(width: Z.xs + 2),
           ],
-          Text(label, style: t.callout.copyWith(color: fg)),
+          Text(
+            label,
+            style: t.callout.copyWith(
+              color: fg,
+              fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+            ),
+          ),
         ],
       ),
     );

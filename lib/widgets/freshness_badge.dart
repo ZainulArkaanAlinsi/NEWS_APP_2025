@@ -93,7 +93,9 @@ class FreshnessLine extends StatelessWidget {
     final updated = shortTime(freshness.fetchedAt);
     final parts = <String>[
       if (resultCount != null) '$resultCount hasil',
-      if (updated != null) 'Diperbarui $updated',
+      // The saved badge already carries the time ("Tersimpan · 3 mnt lalu").
+      if (updated != null && freshness.kind != FreshnessKind.saved)
+        'Diperbarui ${updated == 'Baru saja' ? 'baru saja' : updated}',
     ];
     return Pressable(
       semanticLabel: 'Status data: ${freshnessBadgeLabel(freshness)}',
@@ -102,8 +104,10 @@ class FreshnessLine extends StatelessWidget {
         builder: (ctx) => CupertinoActionSheet(
           title: Text(freshnessBadgeLabel(freshness)),
           message: Text(
-            [_explain(freshness), if (freshness.notice != null) freshness.notice!]
-                .join('\n\n'),
+            [
+              _explain(freshness),
+              if (freshness.notice != null) freshness.notice!,
+            ].join('\n\n'),
           ),
           cancelButton: CupertinoActionSheetAction(
             onPressed: () => Navigator.pop(ctx),
@@ -128,7 +132,7 @@ class FreshnessLine extends StatelessWidget {
               ),
             ] else
               const Spacer(),
-            Icon(CupertinoIcons.info, size: 16, color: t.tertiaryLabel),
+            Icon(CupertinoIcons.info, size: 16, color: t.secondaryLabel),
           ],
         ),
       ),

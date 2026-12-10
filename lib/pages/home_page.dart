@@ -75,15 +75,18 @@ class _HomePageState extends State<HomePage> {
           CupertinoSliverRefreshControl(onRefresh: () => c.refreshNews()),
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(Z.pageInset, Z.xs, Z.pageInset, 0),
+              padding: const EdgeInsets.fromLTRB(
+                Z.pageInset,
+                Z.xs,
+                Z.pageInset,
+                0,
+              ),
               child: SearchPill(
                 onTap: () => Get.find<ShellController>().openSearch(),
               ),
             ),
           ),
-          SliverToBoxAdapter(
-            child: Obx(() => _content(context)),
-          ),
+          SliverToBoxAdapter(child: Obx(() => _content(context))),
           SliverToBoxAdapter(
             child: Obx(
               () => c.isLoadingMore.value
@@ -141,7 +144,8 @@ class _HomePageState extends State<HomePage> {
     final category = c.categories.firstWhereOrNull(
       (e) => e.id == c.selectedCategory.value,
     );
-    final isGeneral = c.selectedCategory.value == NewsController.defaultCategory;
+    final isGeneral =
+        c.selectedCategory.value == NewsController.defaultCategory;
 
     return AnimatedOpacity(
       opacity: loading ? 0.5 : 1,
@@ -149,19 +153,23 @@ class _HomePageState extends State<HomePage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // The category pills filter everything below, so they sit on top.
+          const SizedBox(height: Z.sm),
+          _categoryPills(),
           if (freshness != null)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: Z.pageInset),
               child: FreshnessLine(freshness),
-            ),
+            )
+          else
+            const SizedBox(height: Z.md),
           FadeSlideIn(index: 0, child: HeroCard(article: hero)),
           const SizedBox(height: Z.sectionGap),
-          SectionHeader(isGeneral ? 'Terkini' : category?.displayName ?? 'Terkini'),
+          SectionHeader(
+            isGeneral ? 'Terkini' : category?.displayName ?? 'Terkini',
+          ),
           const SizedBox(height: Z.xs),
           _group(latest),
-          const SizedBox(height: Z.sectionGap),
-          const SectionHeader('Kategori'),
-          _categoryPills(),
           const SizedBox(height: Z.sectionGap),
           const SectionHeader('Jelajah Nusantara'),
           const SizedBox(height: Z.xs),
@@ -280,7 +288,7 @@ class _NusantaraTiles extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Icon(_icons[s.key], size: 26, color: t.accent),
+                  Icon(_icons[s.key], size: 26, color: t.label),
                   Text(
                     s.label,
                     maxLines: 2,

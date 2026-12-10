@@ -30,6 +30,19 @@ Widget host(Widget child, {double textScale = 1, bool dark = false}) {
 void main() {
   contextMenuTests();
   group('ArticleRow', () {
+    test('meta names only countries other than the Indonesian edition', () {
+      final now = DateTime(2026, 12, 10, 12);
+      Article at(String country) => Article(
+        id: country,
+        title: 'Synthetic',
+        url: 'https://example.test/$country',
+        country: country,
+        publishedAt: now.subtract(const Duration(minutes: 5)),
+      );
+      expect(articleMeta(at('id'), now: now), '5 mnt lalu');
+      expect(articleMeta(at('us'), now: now), '5 mnt lalu · Amerika Serikat');
+    });
+
     testWidgets('without image and without date shows no thumbnail or time', (
       tester,
     ) async {
@@ -42,7 +55,7 @@ void main() {
       await tester.pumpWidget(host(ArticleRow(article: article)));
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('Synthetic headline without image'), findsOneWidget);
-      expect(find.text('Test Publisher'), findsOneWidget);
+      expect(find.text('TEST PUBLISHER'), findsOneWidget);
       expect(find.byType(Image), findsNothing);
       expect(articleMeta(article), isEmpty);
       expect(tester.takeException(), isNull);
@@ -72,7 +85,7 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 300));
       expect(tester.takeException(), isNull);
-      expect(find.text('5 mnt lalu · Indonesia'), findsOneWidget);
+      expect(find.text('5 mnt lalu'), findsOneWidget);
     });
 
     testWidgets('more button is at least 44x44', (tester) async {

@@ -9,7 +9,7 @@ import '../widgets/article_row.dart';
 import '../widgets/fade_slide_in.dart';
 import '../widgets/freshness_badge.dart';
 import '../widgets/inset_group.dart';
-import '../widgets/segmented_control.dart';
+import '../widgets/pill.dart';
 import '../widgets/skeletons.dart';
 import '../widgets/state_view.dart';
 import '../widgets/zer_nav_bar.dart';
@@ -96,19 +96,28 @@ class _NusantaraPageState extends State<NusantaraPage> {
           CupertinoSliverRefreshControl(
             onRefresh: () => c.refreshSection(_section),
           ),
+          // Five sections do not fit a segmented control at phone width
+          // (the last ones were cut off), so they scroll as pills.
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                Z.pageInset,
-                Z.xs,
-                Z.pageInset,
-                Z.sm,
-              ),
-              child: SegmentedControl<String>(
-                scrollable: true,
-                options: _segmentLabels,
-                value: _section,
-                onChanged: _select,
+              padding: const EdgeInsets.only(top: Z.xs, bottom: Z.sm),
+              child: SizedBox(
+                height: Z.minTouch,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  physics: const BouncingScrollPhysics(),
+                  padding: const EdgeInsets.symmetric(horizontal: Z.pageInset),
+                  itemCount: _segmentLabels.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: Z.sm),
+                  itemBuilder: (_, i) {
+                    final key = _segmentLabels.keys.elementAt(i);
+                    return Pill(
+                      label: _segmentLabels[key]!,
+                      selected: key == _section,
+                      onTap: () => _select(key),
+                    );
+                  },
+                ),
               ),
             ),
           ),
@@ -153,7 +162,8 @@ class _NusantaraPageState extends State<NusantaraPage> {
     }
     if (items.isEmpty) {
       return const StateView.empty(
-        message: 'Belum ada berita di bagian ini. Tarik layar ke bawah untuk '
+        message:
+            'Belum ada berita di bagian ini. Tarik layar ke bawah untuk '
             'memuat ulang.',
       );
     }
