@@ -248,6 +248,22 @@ void main() {
       }
     });
 
+    // Synthetic headlines (test data only).
+    test('suggestTopics keeps direction words only inside a name', () {
+      final topics = suggestTopics([
+        'Gempa guncang Sulawesi Selatan pagi ini',
+        'Banjir di Kalimantan Selatan mulai surut',
+        'Delegasi RI kunjungi Korea Selatan',
+        'Panen raya di Jawa Tengah melimpah',
+        'Harga cabai di Jawa Tengah turun',
+      ]);
+
+      expect(topics.first, 'Jawa Tengah');
+      expect(topics, containsAll(['Sulawesi', 'Kalimantan', 'Korea']));
+      expect(topics, isNot(contains('Selatan')));
+      expect(topics, isNot(contains('Tengah')));
+    });
+
     test('suggestTopics returns nothing for headlines without names', () {
       expect(suggestTopics(['cuaca cerah sepanjang hari', '']), isEmpty);
     });

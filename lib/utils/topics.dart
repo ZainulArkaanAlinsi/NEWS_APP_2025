@@ -55,6 +55,20 @@ const _notTopics = {
   'ri',
 };
 
+/// Words that name a place only as part of a longer name ("Sulawesi
+/// Selatan", "Jawa Tengah"). Alone they are too generic to search.
+const _notAlone = {
+  'utara',
+  'selatan',
+  'timur',
+  'barat',
+  'tengah',
+  'tenggara',
+  'daya',
+  'laut',
+  'raya',
+};
+
 class _Candidate {
   _Candidate(this.text, this.firstSeen);
   final String text;
@@ -121,6 +135,7 @@ List<String> suggestTopics(
       : c.text
             .toLowerCase()
             .split(' ')
+            .where((w) => !_notAlone.contains(w))
             .map((w) => words[w]?.count ?? 0)
             .fold(c.count, (a, b) => a > b ? a : b);
 
@@ -141,7 +156,9 @@ List<String> suggestTopics(
     for (final c in ranked) {
       if (picked.length >= limit) return;
       final key = c.text.toLowerCase();
-      if (covered.contains(key) || !accept(c)) continue;
+      if (covered.contains(key) || _notAlone.contains(key) || !accept(c)) {
+        continue;
+      }
       picked.add(c.text);
       covered
         ..add(key)
@@ -196,8 +213,9 @@ _Title _parse(String title) {
     if (current.isNotEmpty) runs.add(current);
   }
 
-  // Sentence case rarely capitalizes more than half its inner words.
-  final titleCase = inner >= 3 && innerCapitalized / inner > 0.6;
+  // Sentence case rarely capitalizes more than half its inner words; short
+  // headlines with a name or two can look like Title Case, so they need 4.
+  final titleCase = inner >= 4 && innerCapitalized / inner > 0.6;
   return _Title(runs, titleCase: titleCase);
 }
 
