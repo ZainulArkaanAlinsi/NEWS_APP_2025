@@ -1,4 +1,4 @@
-package com.example.flutter_application_7
+package com.zainularkaan.zernews
 
 import io.flutter.embedding.android.FlutterActivity
 
