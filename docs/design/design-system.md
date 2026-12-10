@@ -37,7 +37,8 @@ icons, a stack of identical big cards, or motion on every section.
 | `label` | `#0B0B0F` | `#F5F5F7` | Primary text |
 | `secondaryLabel` | `#6E6E73` | `#A1A1A6` | Meta text, excerpts |
 | `tertiaryLabel` | `#AEAEB2` | `#636366` | Placeholders, disabled |
-| `accent` | `#D7263D` | `#FF4D5E` | Brand, primary action, selected state |
+| `accent` | `#D7263D` | `#FF4D5E` | Brand color for text and icons: kickers, links, selected tab |
+| `accentFill` | `#D7263D` | `#D7263D` | Accent as a fill behind white text (buttons, UTAMA capsule, active filter). White on it is 4.96:1; on the dark `accent` it would be 3.2:1 |
 | `onAccent` | `#FFFFFF` | `#FFFFFF` | Text on accent |
 | `success` | `#146A2A` | `#30D158` | "Live" badge (light value darkened to 4.9:1 on the badge tint) |
 | `warning` | `#B25000` | `#FF9F0A` | "Saved" and "RSS fallback" badges, notices |
@@ -131,8 +132,8 @@ and Latest pages become sections of Beranda.
 | Beranda | Large title (date line above it) → search pill (opens Cari) → category pills (they filter everything below) → freshness line → hero story → "Terkini" rows → "Jelajah Nusantara" section tiles → more rows with infinite scroll. Pull to refresh. |
 | Cari | Glass search header with a large field and a filter button → active scope chips and "Hapus filter" → states (§7) → results with pagination. |
 | Nusantara | Large title → scrolling section pills (Indonesia, Nusantara, ASEAN, Dunia, Internasional; five do not fit a segmented control at phone width) → freshness line → rows. Each tab loads only when first opened. |
-| Disimpan | Large title → saved rows (swipe to remove) → empty state with a way back to Beranda. |
-| Detail | Full-bleed image with scrim (or no image block when there is none) → glass toolbar (back, save, share) → publisher and time → headline (`title1`) → excerpt labeled "Ringkasan dari penerbit" → author and copyright → primary button "Baca selengkapnya di <publisher>" that opens the original URL. |
+| Disimpan | Large title → saved rows (swipe to remove, no confirmation alert) → toast "Dihapus dari Disimpan" with "Urungkan" → empty state with a way back to Beranda. "Hapus semua" asks once in an action sheet and can also be undone. |
+| Detail | Full-bleed image with scrim (or no image block when there is none) → glass toolbar (back, save, share; white status bar over the photo) → photo melts into the page background → publisher kicker in `accent` → relative time plus exact moment ("5 mnt lalu · 10 Des 2026, 12.08") → headline (`title1`) → excerpt labeled "Ringkasan dari penerbit" → author and copyright → primary button "Baca selengkapnya di <publisher>" that opens the original URL. |
 | Filter sheet | A sheet with radius 28 and a grabber, grouped iOS-style sections: Lokasi, Bahasa, Kategori, Tanggal, Urutkan, Sumber. Each option row has a check mark. Unavailable options are dimmed and say why. Sticky "Terapkan" button. |
 
 Settings (theme: Sistem / Terang / Gelap, and the search history toggle) are
@@ -176,7 +177,7 @@ reached from the avatar button on Beranda, as a sheet.
   quota exhausted and provider unavailable. The text names the next step.
 - **Skeleton**: shimmer blocks that have the exact geometry of
   ArticleRow and HeroCard.
-- **Toast**: a glass capsule above the tab bar, not a Material snackbar.
+- **Toast**: a glass capsule above the tab bar, not a Material snackbar. It may carry one action ("Urungkan", accent text); a toast with an action stays 5 s instead of 3 s and takes taps.
 
 ## 8. Motion
 

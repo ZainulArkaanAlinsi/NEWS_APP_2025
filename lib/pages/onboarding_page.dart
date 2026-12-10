@@ -131,7 +131,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
               child: SizedBox(
                 width: double.infinity,
                 child: CupertinoButton.filled(
-                  color: t.accent,
+                  color: t.accentFill,
                   minimumSize: const Size.fromHeight(Z.minTouch + 6),
                   borderRadius: BorderRadius.circular(Z.rField),
                   onPressed: _next,
@@ -171,7 +171,7 @@ class _SlideView extends StatelessWidget {
               width: 112,
               height: 112,
               decoration: BoxDecoration(
-                color: t.accent,
+                color: t.accentFill,
                 shape: BoxShape.circle,
               ),
               child: Icon(slide.icon, size: 52, color: t.onAccent),

@@ -64,6 +64,7 @@ class ZerTokens extends ThemeExtension<ZerTokens> {
     required this.secondaryLabel,
     required this.tertiaryLabel,
     required this.accent,
+    required this.accentFill,
     required this.onAccent,
     required this.success,
     required this.warning,
@@ -86,6 +87,11 @@ class ZerTokens extends ThemeExtension<ZerTokens> {
   final Color secondaryLabel;
   final Color tertiaryLabel;
   final Color accent;
+
+  /// Accent used as a FILL behind white text (buttons, capsules, badges).
+  /// The same crimson in both themes: white on it is 4.96:1, while white on
+  /// the brighter dark-mode `accent` would be only 3.2:1.
+  final Color accentFill;
   final Color onAccent;
   final Color success;
   final Color warning;
@@ -114,6 +120,7 @@ class ZerTokens extends ThemeExtension<ZerTokens> {
     secondaryLabel: Color(0xFF6E6E73),
     tertiaryLabel: Color(0xFFAEAEB2),
     accent: Color(0xFFD7263D),
+    accentFill: Color(0xFFD7263D),
     onAccent: Color(0xFFFFFFFF),
     success: Color(0xFF146A2A),
     warning: Color(0xFFB25000),
@@ -137,6 +144,7 @@ class ZerTokens extends ThemeExtension<ZerTokens> {
     secondaryLabel: Color(0xFFA1A1A6),
     tertiaryLabel: Color(0xFF636366),
     accent: Color(0xFFFF4D5E),
+    accentFill: Color(0xFFD7263D),
     onAccent: Color(0xFFFFFFFF),
     success: Color(0xFF30D158),
     warning: Color(0xFFFF9F0A),

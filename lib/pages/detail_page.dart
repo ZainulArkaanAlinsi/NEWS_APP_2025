@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import '../controllers/news_controller.dart';
@@ -13,9 +14,9 @@ import '../widgets/article_row.dart';
 
 /// Pushes the detail page with the native iOS slide and swipe-back.
 Future<void> openArticleDetail(BuildContext context, Article article) {
-  return Navigator.of(
-    context,
-  ).push(CupertinoPageRoute<void>(builder: (_) => DetailPage(article: article)));
+  return Navigator.of(context).push(
+    CupertinoPageRoute<void>(builder: (_) => DetailPage(article: article)),
+  );
 }
 
 /// Article detail: photo, real publisher and time, the publisher's own
@@ -32,9 +33,9 @@ class DetailPage extends StatelessWidget {
     final top = MediaQuery.paddingOf(context).top;
     final hasImage = article.imageUrl != null;
     final publisher = article.publisherName;
-    final time = shortTime(article.publishedAt);
 
-    return Scaffold(
+    // White status bar icons over the photo; the theme default otherwise.
+    final page = Scaffold(
       backgroundColor: t.background,
       body: Stack(
         children: [
@@ -53,12 +54,21 @@ class DetailPage extends StatelessWidget {
                       fit: StackFit.expand,
                       children: [
                         ArticleImage(article.imageUrl!),
-                        const DecoratedBox(
+                        // Top: keeps the glass toolbar readable on bright
+                        // photos. Bottom: melts the photo into the page so
+                        // light mode has no dark band above the headline.
+                        DecoratedBox(
                           decoration: BoxDecoration(
                             gradient: LinearGradient(
-                              begin: Alignment.center,
+                              begin: Alignment.topCenter,
                               end: Alignment.bottomCenter,
-                              colors: [Color(0x00000000), Color(0xB3000000)],
+                              stops: const [0, 0.25, 0.7, 1],
+                              colors: [
+                                const Color(0x66000000),
+                                const Color(0x00000000),
+                                t.background.withValues(alpha: 0),
+                                t.background,
+                              ],
                             ),
                           ),
                         ),
@@ -77,12 +87,17 @@ class DetailPage extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (publisher != null || time != null)
+                      if (publisher != null)
                         Text(
-                          [?publisher, ?time].join(' · '),
-                          style: t.footnote.copyWith(
-                            color: t.label,
-                            fontWeight: FontWeight.w600,
+                          publisher.toUpperCase(),
+                          style: t.kicker.copyWith(color: t.accent),
+                        ),
+                      if (article.publishedAt != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Text(
+                            detailTime(article.publishedAt!),
+                            style: t.footnote,
                           ),
                         ),
                       const SizedBox(height: Z.sm),
@@ -109,7 +124,7 @@ class DetailPage extends StatelessWidget {
                       SizedBox(
                         width: double.infinity,
                         child: CupertinoButton.filled(
-                          color: t.accent,
+                          color: t.accentFill,
                           minimumSize: const Size.fromHeight(Z.minTouch + 4),
                           borderRadius: BorderRadius.circular(Z.rField),
                           padding: const EdgeInsets.symmetric(
@@ -175,6 +190,11 @@ class DetailPage extends StatelessWidget {
           ),
         ],
       ),
+    );
+    if (!hasImage) return page;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: page,
     );
   }
 }

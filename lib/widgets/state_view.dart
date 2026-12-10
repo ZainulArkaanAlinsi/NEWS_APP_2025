@@ -124,7 +124,7 @@ class StateView extends StatelessWidget {
                 minimumSize: const Size(Z.minTouch, Z.minTouch),
                 padding: const EdgeInsets.symmetric(horizontal: Z.xxl),
                 borderRadius: BorderRadius.circular(Z.rPill),
-                color: t.accent,
+                color: t.accentFill,
                 onPressed: onAction,
                 child: Text(
                   actionLabel!,

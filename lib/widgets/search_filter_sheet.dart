@@ -173,7 +173,7 @@ class _SearchFilterSheetState extends State<SearchFilterSheet> {
                   child: SizedBox(
                     width: double.infinity,
                     child: CupertinoButton.filled(
-                      color: t.accent,
+                      color: t.accentFill,
                       minimumSize: const Size.fromHeight(Z.minTouch),
                       borderRadius: BorderRadius.circular(Z.rField),
                       onPressed: () => Navigator.pop(context, _draft),

@@ -187,6 +187,13 @@ void main() {
       expect(shortTime(DateTime(2026, 12, 8, 9), now: now), 'Kemarin');
       expect(shortTime(DateTime(2026, 12, 1, 9), now: now), '1 Des');
     });
+
+    test('detailTime adds the exact moment, without repeating the date', () {
+      final recent = now.subtract(const Duration(hours: 2));
+      expect(detailTime(recent, now: now), startsWith('2 jam lalu · '));
+      expect(detailTime(DateTime(2026, 12, 1, 9, 5), now: now),
+          '1 Des 2026, 09.05');
+    });
   });
 
   group('OnboardingStore', () {

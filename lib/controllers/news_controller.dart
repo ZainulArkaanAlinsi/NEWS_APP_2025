@@ -99,8 +99,10 @@ class NewsController extends GetxController {
     if (!loadMore) selectedCategory(category);
     return _loadPage(
       loadMore: loadMore,
-      request: (page) =>
-          _api.latest(filters: NewsFilters(category: category), page: page),
+      request: (page) => _api.latest(
+        filters: NewsFilters(category: category),
+        page: page,
+      ),
       emptyMessage: 'Belum ada berita untuk kategori ini.',
       onRejected: () => selectedCategory(previous),
     );
@@ -198,7 +200,9 @@ class NewsController extends GetxController {
   List<Article> _dedupe(List<Article> list) {
     final ids = <String>{};
     final urls = <String>{};
-    return list.where((a) => !ids.contains(a.id) && urls.add(a.url) && ids.add(a.id)).toList();
+    return list
+        .where((a) => !ids.contains(a.id) && urls.add(a.url) && ids.add(a.id))
+        .toList();
   }
 
   void _handleError(
@@ -239,9 +243,7 @@ class NewsController extends GetxController {
   }
 
   void _updateTopArticles() {
-    topArticles.assignAll(
-      articles.where((a) => a.imageUrl != null).take(8),
-    );
+    topArticles.assignAll(articles.where((a) => a.imageUrl != null).take(8));
   }
 
   // ---------------------------------------------------------------------------
@@ -267,22 +269,48 @@ class NewsController extends GetxController {
     showAppMessage('Disimpan');
   }
 
+  /// Removes at once and offers "Urungkan" instead of asking first: a
+  /// common, undoable action gets undo, not an alert (HIG alerts.md).
   void removeFromFavorites(Article article) {
-    favoriteArticles.removeWhere((item) => item.url == article.url);
+    final index = favoriteArticles.indexWhere((i) => i.url == article.url);
+    if (index < 0) return;
+    final removed = favoriteArticles.removeAt(index);
     _setFavoriteFlag(article, false);
     _saveFavorites();
-    showAppMessage('Dihapus dari Disimpan');
+    showAppMessage(
+      'Dihapus dari Disimpan',
+      actionLabel: 'Urungkan',
+      onAction: () => _restoreFavorites([removed], at: index),
+    );
   }
 
   void clearAllFavorites() {
     if (favoriteArticles.isEmpty) return;
+    final removed = favoriteArticles.toList();
     favoriteArticles.clear();
     for (final article in articles) {
       article.isFavorite(false);
     }
     _saveFavorites();
     update(); // GetBuilder<NewsController> widgets do not watch Rx values.
-    showAppMessage('Semua berita tersimpan dihapus');
+    showAppMessage(
+      'Semua berita tersimpan dihapus',
+      actionLabel: 'Urungkan',
+      onAction: () => _restoreFavorites(removed, at: 0),
+    );
+  }
+
+  void _restoreFavorites(List<Article> items, {required int at}) {
+    final missing = items.where((a) => !isFavorite(a)).toList();
+    if (missing.isEmpty) return;
+    favoriteArticles.insertAll(
+      at.clamp(0, favoriteArticles.length),
+      missing.map((a) => a.copyWith(isFavorite: true)),
+    );
+    for (final a in missing) {
+      _setFavoriteFlag(a, true);
+    }
+    _saveFavorites();
   }
 
   void _setFavoriteFlag(Article article, bool value) {

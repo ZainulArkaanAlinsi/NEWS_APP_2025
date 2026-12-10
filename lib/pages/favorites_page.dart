@@ -13,28 +13,6 @@ import '../widgets/zer_nav_bar.dart';
 class FavoritesPage extends StatelessWidget {
   const FavoritesPage({super.key});
 
-  Future<bool> _confirmRemove(BuildContext context) async {
-    final ok = await showCupertinoDialog<bool>(
-      context: context,
-      builder: (ctx) => CupertinoAlertDialog(
-        title: const Text('Hapus dari Disimpan?'),
-        content: const Text('Berita ini tidak lagi ada di daftar simpanan.'),
-        actions: [
-          CupertinoDialogAction(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Batal'),
-          ),
-          CupertinoDialogAction(
-            isDestructiveAction: true,
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Hapus'),
-          ),
-        ],
-      ),
-    );
-    return ok ?? false;
-  }
-
   void _confirmClearAll(BuildContext context, NewsController c) {
     showCupertinoModalPopup<void>(
       context: context,
@@ -95,8 +73,8 @@ class FavoritesPage extends StatelessWidget {
                     icon: CupertinoIcons.bookmark,
                     title: 'Belum ada berita tersimpan',
                     message:
-                        'Ketuk ikon tanda di sebuah berita untuk menyimpannya '
-                        'dan membacanya nanti.',
+                        'Ketuk ikon simpan di sebuah berita, atau tekan lama '
+                        'beritanya, untuk membacanya nanti.',
                     actionLabel: 'Jelajahi Beranda',
                     onAction: () =>
                         Get.find<ShellController>().goTo(ShellController.home),
@@ -111,7 +89,6 @@ class FavoritesPage extends StatelessWidget {
                       Dismissible(
                         key: ValueKey(a.url),
                         direction: DismissDirection.endToStart,
-                        confirmDismiss: (_) => _confirmRemove(context),
                         onDismissed: (_) => c.removeFromFavorites(a),
                         background: Container(
                           color: t.danger,

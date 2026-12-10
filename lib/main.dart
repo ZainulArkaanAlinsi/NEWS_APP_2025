@@ -1,6 +1,8 @@
 import 'dart:ui' show PointerDeviceKind;
 
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart' show Theme;
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 
@@ -59,7 +61,14 @@ class MyApp extends StatelessWidget {
           darkTheme: ZerTheme.dark,
           themeMode: themeController.themeMode.value,
           scrollBehavior: const _ZerScrollBehavior(),
-          builder: (context, child) => AppFrame(child: ToastHost(child: child!)),
+          // App-wide status bar style that follows the app theme. Without it
+          // the white style set over the detail photo stays after leaving.
+          builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+            value: Theme.of(context).brightness == Brightness.dark
+                ? SystemUiOverlayStyle.light
+                : SystemUiOverlayStyle.dark,
+            child: AppFrame(child: ToastHost(child: child!)),
+          ),
           home: showOnboarding ? const OnboardingPage() : const ShellPage(),
         );
       },

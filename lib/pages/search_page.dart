@@ -184,7 +184,7 @@ class _SearchPageState extends State<SearchPage> {
                       width: Z.searchHeaderField,
                       height: Z.searchHeaderField,
                       decoration: BoxDecoration(
-                        color: n > 0 ? t.accent : t.fill,
+                        color: n > 0 ? t.accentFill : t.fill,
                         borderRadius: BorderRadius.circular(Z.rField),
                       ),
                       child: Icon(

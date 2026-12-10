@@ -5,6 +5,7 @@ import 'package:zernews/controllers/news_controller.dart';
 import 'package:zernews/models/news_filters.dart';
 import 'package:zernews/models/news_page.dart';
 import 'package:zernews/services/zernews_api.dart';
+import 'package:zernews/utils/article_actions.dart';
 
 import 'support/fakes.dart';
 
@@ -181,6 +182,43 @@ void main() {
     c.toggleFavorite(first);
     expect(c.isFavorite(first), isFalse);
     expect(box.read<List>('favorite_articles'), isEmpty);
+  });
+
+  test('removing a favorite offers undo that restores its place', () async {
+    api.onLatest = (_, _) async => fakePage(0, 3);
+    final c = build();
+    await settle();
+    final [a, b, d] = c.articles.toList();
+    c.addToFavorites(a);
+    c.addToFavorites(b);
+    c.addToFavorites(d);
+
+    c.removeFromFavorites(b);
+    expect(c.favoriteArticles.map((x) => x.url), [a.url, d.url]);
+    final toast = toastNotifier.value!;
+    expect(toast.actionLabel, 'Urungkan');
+
+    toast.onAction!();
+    expect(c.favoriteArticles.map((x) => x.url), [a.url, b.url, d.url]);
+    expect(b.isFavorite.value, isTrue);
+    expect(box.read<List>('favorite_articles'), hasLength(3));
+  });
+
+  test('clearing all favorites can be undone', () async {
+    api.onLatest = (_, _) async => fakePage(0, 2);
+    final c = build();
+    await settle();
+    for (final a in c.articles) {
+      c.addToFavorites(a);
+    }
+
+    c.clearAllFavorites();
+    expect(c.favoriteArticles, isEmpty);
+
+    toastNotifier.value!.onAction!();
+    expect(c.favoriteArticles, hasLength(2));
+    expect(c.articles.every((a) => a.isFavorite.value), isTrue);
+    expect(box.read<List>('favorite_articles'), hasLength(2));
   });
 
   test('favorites saved by the old app version still load', () async {

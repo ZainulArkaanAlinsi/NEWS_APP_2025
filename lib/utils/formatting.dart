@@ -85,6 +85,21 @@ String? shortTime(DateTime? date, {DateTime? now}) {
   return local.year == current.year ? base : '$base ${local.year}';
 }
 
+/// Detail page time: the relative time plus the exact publish moment, so a
+/// saved article still says when it came out. "3 mnt lalu · 10 Des 2026,
+/// 11.20"; older items show only the exact moment.
+String detailTime(DateTime date, {DateTime? now}) {
+  final local = date.toLocal();
+  final hh = local.hour.toString().padLeft(2, '0');
+  final mm = local.minute.toString().padLeft(2, '0');
+  final exact =
+      '${local.day} ${_monthShort[local.month - 1]} ${local.year}, $hh.$mm';
+  final rel = shortTime(date, now: now)!;
+  final isRelative =
+      rel.endsWith('lalu') || rel == 'Baru saja' || rel == 'Kemarin';
+  return isRelative ? '$rel · $exact' : exact;
+}
+
 /// Badge text per design doc: Live, Cache, "Tersimpan · 5 mnt lalu", RSS.
 String freshnessBadgeLabel(Freshness f, {DateTime? now}) {
   switch (f.kind) {

@@ -38,9 +38,7 @@ class HeroCard extends StatelessWidget {
                 vertical: 2,
               ),
               decoration: BoxDecoration(
-                // Light-mode crimson in both themes: white on it is 4.96:1
-                // (the brighter dark accent would only give 3.2:1).
-                color: ZerTokens.light.accent,
+                color: t.accentFill,
                 borderRadius: BorderRadius.circular(Z.xs + 2),
               ),
               child: Text('UTAMA', style: t.kicker.copyWith(color: t.onAccent)),
