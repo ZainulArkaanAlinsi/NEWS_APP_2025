@@ -94,6 +94,10 @@ class _ToastHostState extends State<ToastHost> {
                           liveRegion: true,
                           child: GlassSurface(
                             radius: Z.rPill,
+                            // Same dense tint as the tab bar: on pages without
+                            // a tab bar the toast floats over body text, which
+                            // must not show through.
+                            tint: t.barTint,
                             child: Padding(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: Z.lg,
