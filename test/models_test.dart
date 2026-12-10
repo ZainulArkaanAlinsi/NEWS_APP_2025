@@ -218,6 +218,36 @@ void main() {
       }
     });
 
+    // Synthetic headlines (test data only): a quote prefix restarts the
+    // sentence, and press releases come in Title Case where every verb and
+    // noun is capitalized.
+    test('suggestTopics ignores words that are capitalized only by style', () {
+      final topics = suggestTopics([
+        'Polisi: Diingatkan warga Bandung waspada banjir',
+        'BMKG: Warga diminta siaga cuaca ekstrem di Bandung',
+        'Bank Contoh Gelar Program Promosi Akhir Tahun di Bandung',
+        'Hotel Contoh Rayakan Ulang Tahun Bersama Warga Surabaya',
+        'Banjir rendam Surabaya Utara sejak pagi',
+      ]);
+
+      expect(topics, containsAll(['Bandung', 'BMKG']));
+      // A name confirmed by a sentence-case headline still counts when it
+      // shows up in a Title Case one.
+      expect(topics, contains('Surabaya'));
+      for (final bad in [
+        'Diingatkan',
+        'Warga',
+        'Gelar',
+        'Program',
+        'Promosi',
+        'Rayakan',
+        'Tahun',
+        'Contoh',
+      ]) {
+        expect(topics, isNot(contains(bad)), reason: bad);
+      }
+    });
+
     test('suggestTopics returns nothing for headlines without names', () {
       expect(suggestTopics(['cuaca cerah sepanjang hari', '']), isEmpty);
     });

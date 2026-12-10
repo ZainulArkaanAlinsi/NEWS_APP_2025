@@ -4,6 +4,13 @@
 /// word after the first one is almost always a name: a person, place,
 /// organization or event ("Jakarta", "KPK", "Pasar Minggu"). Those make good
 /// searches; verbs and filler words ("masuk", "siapkan") never qualify.
+///
+/// Two styles break that rule, and both are handled:
+/// - A quote prefix ("Polisi: Diingatkan ...") starts a new sentence, so the
+///   word after it is skipped like a headline's first word.
+/// - Press releases are often in Title Case, where every verb and noun is
+///   capitalized. Those headlines only add acronyms and names already seen
+///   capitalized mid-sentence in a sentence-case headline.
 
 /// Capitalized words that are job titles or generic labels, not topics.
 const _notTopics = {
@@ -42,6 +49,10 @@ const _notTopics = {
   'foto',
   'live',
   'news',
+  'pj',
+  'plt',
+  'sekda',
+  'ri',
 };
 
 class _Candidate {
@@ -64,8 +75,22 @@ List<String> suggestTopics(
   final phrases = <String, _Candidate>{};
   var seen = 0;
 
-  for (final title in titles) {
-    final runs = _nameRuns(title);
+  final parsed = titles.map(_parse).toList();
+  // Names confirmed by sentence-case headlines, where capitals carry meaning.
+  final confirmed = <String>{
+    for (final title in parsed)
+      if (!title.titleCase)
+        for (final run in title.runs)
+          for (final word in run) word.toLowerCase(),
+  };
+
+  for (final title in parsed) {
+    final runs = title.titleCase
+        ? _splitRuns(
+            title.runs,
+            (w) => _isAcronym(w) || confirmed.contains(w.toLowerCase()),
+          )
+        : title.runs;
     final wordsInTitle = <String>{};
     final phrasesInTitle = <String>{};
 
@@ -129,37 +154,93 @@ List<String> suggestTopics(
   return picked;
 }
 
-/// Runs of consecutive name-like words in [title]. The first word is
-/// skipped unless it is an acronym, because sentence case capitalizes it
-/// whatever it is.
-List<List<String>> _nameRuns(String title) {
-  final tokens = title
-      .split(RegExp(r'[^\p{L}\p{N}\-]+', unicode: true))
-      .where((t) => t.isNotEmpty)
-      .toList();
+class _Title {
+  _Title(this.runs, {required this.titleCase});
+  final List<List<String>> runs;
+  final bool titleCase;
+}
 
+/// Splits a headline into sentences at a quote prefix or a dash, so each
+/// sentence's first word gets the sentence-start treatment.
+final _sentenceBreak = RegExp(r'[:|?!]|\s[-\u2013\u2014]\s|\.\s');
+final _tokenSplit = RegExp(r'[^\p{L}\p{N}\-]+', unicode: true);
+
+/// Runs of consecutive name-like words in [title], and whether the headline
+/// is in Title Case. The first word of each sentence is skipped unless it is
+/// an acronym, because sentence case capitalizes it whatever it is.
+_Title _parse(String title) {
   final runs = <List<String>>[];
-  var current = <String>[];
-  for (var i = 0; i < tokens.length; i++) {
-    final token = tokens[i];
-    final isName = (i > 0 || _isAcronym(token)) && _isNameLike(token);
-    if (isName) {
-      current.add(token);
-    } else if (current.isNotEmpty) {
-      runs.add(current);
-      current = <String>[];
+  var inner = 0;
+  var innerCapitalized = 0;
+
+  for (final sentence in title.split(_sentenceBreak)) {
+    final tokens = sentence
+        .split(_tokenSplit)
+        .where((t) => t.isNotEmpty)
+        .toList();
+    var current = <String>[];
+    for (var i = 0; i < tokens.length; i++) {
+      final token = tokens[i];
+      if (i > 0 && _isWord(token)) {
+        inner++;
+        if (_isCapitalized(token)) innerCapitalized++;
+      }
+      final isName = (i > 0 || _isAcronym(token)) && _isNameLike(token);
+      if (isName) {
+        current.add(token);
+      } else if (current.isNotEmpty) {
+        runs.add(current);
+        current = <String>[];
+      }
     }
+    if (current.isNotEmpty) runs.add(current);
   }
-  if (current.isNotEmpty) runs.add(current);
-  return runs;
+
+  // Sentence case rarely capitalizes more than half its inner words.
+  final titleCase = inner >= 3 && innerCapitalized / inner > 0.6;
+  return _Title(runs, titleCase: titleCase);
+}
+
+/// Keeps only the words of [runs] that pass [keep], splitting a run where a
+/// word is dropped so a phrase never jumps over a gap.
+List<List<String>> _splitRuns(
+  List<List<String>> runs,
+  bool Function(String) keep,
+) {
+  final out = <List<String>>[];
+  for (final run in runs) {
+    var current = <String>[];
+    for (final word in run) {
+      if (keep(word)) {
+        current.add(word);
+      } else if (current.isNotEmpty) {
+        out.add(current);
+        current = <String>[];
+      }
+    }
+    if (current.isNotEmpty) out.add(current);
+  }
+  return out;
+}
+
+/// A lowercase-able word that says something about the headline's style:
+/// long enough, no digits, not an acronym.
+bool _isWord(String token) =>
+    token.length >= 3 &&
+    !RegExp(r'\d').hasMatch(token) &&
+    !_isAcronym(token) &&
+    token.toLowerCase() != token.toUpperCase();
+
+bool _isCapitalized(String token) {
+  final first = token[0];
+  return first != first.toLowerCase() && first == first.toUpperCase();
 }
 
 bool _isNameLike(String token) {
   if (token.length < 3 && !_isAcronym(token)) return false;
   if (RegExp(r'\d').hasMatch(token)) return false;
   if (_notTopics.contains(token.toLowerCase())) return false;
-  final first = token[0];
-  return first != first.toLowerCase() && first == first.toUpperCase();
+  return _isCapitalized(token);
 }
 
 bool _isAcronym(String token) =>
