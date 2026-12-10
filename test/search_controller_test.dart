@@ -207,6 +207,48 @@ void main() {
     },
   );
 
+  test('suggestions skip stored or old headlines that search may not find', () {
+    final now = DateTime(2026, 12, 10, 12);
+    final articles = fakePage(0, 1).articles;
+    final titles = articles.map((a) => a.title).toList();
+
+    Freshness fresh(FreshnessKind kind, Duration age) =>
+        Freshness(kind: kind, fetchedAt: now.subtract(age));
+
+    expect(suggestionTitles(articles, null, now: now), isEmpty);
+    expect(
+      suggestionTitles(
+        articles,
+        fresh(FreshnessKind.saved, const Duration(minutes: 1)),
+        now: now,
+      ),
+      isEmpty,
+    );
+    expect(
+      suggestionTitles(
+        articles,
+        fresh(FreshnessKind.live, const Duration(hours: 1)),
+        now: now,
+      ),
+      isEmpty,
+    );
+    for (final kind in [
+      FreshnessKind.live,
+      FreshnessKind.cache,
+      FreshnessKind.fallback,
+    ]) {
+      expect(
+        suggestionTitles(
+          articles,
+          fresh(kind, const Duration(minutes: 5)),
+          now: now,
+        ),
+        titles,
+        reason: kind.name,
+      );
+    }
+  });
+
   test('history toggle off clears history and stops saving', () async {
     final c = build();
     type(c, 'banjir');

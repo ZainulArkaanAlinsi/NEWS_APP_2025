@@ -313,8 +313,32 @@ class SearchPageController extends GetxController {
     final titles =
         _headlineTitles?.call() ??
         (Get.isRegistered<NewsController>()
-            ? Get.find<NewsController>().articles.map((a) => a.title).toList()
+            ? suggestionTitles(
+                Get.find<NewsController>().articles,
+                Get.find<NewsController>().freshness.value,
+              )
             : const <String>[]);
     suggestions.assignAll(suggestTopics(titles));
   }
+}
+
+/// Headline titles that topic chips may come from.
+///
+/// Search only reaches the articles the backend holds right now, so a topic
+/// taken from an old list can lead to "Tidak ada hasil". Titles stored on the
+/// device, or fetched longer than [NewsController.cacheTtl] ago, are skipped.
+List<String> suggestionTitles(
+  List<Article> articles,
+  Freshness? freshness, {
+  DateTime? now,
+}) {
+  if (freshness == null || freshness.kind == FreshnessKind.saved) {
+    return const [];
+  }
+  final fetchedAt = freshness.fetchedAt;
+  if (fetchedAt != null &&
+      (now ?? DateTime.now()).difference(fetchedAt) > NewsController.cacheTtl) {
+    return const [];
+  }
+  return articles.map((a) => a.title).toList();
 }
