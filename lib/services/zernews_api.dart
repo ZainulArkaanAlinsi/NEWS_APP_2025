@@ -70,7 +70,9 @@ class ZernewsApi implements NewsApi {
   ZernewsApi({
     http.Client? client,
     String? baseUrl,
-    this.timeout = const Duration(seconds: 12),
+    // The free Render plan sleeps when idle and can take close to a minute
+    // to wake, so a shorter limit turns the first request into an error.
+    this.timeout = const Duration(seconds: 60),
   }) : _client = client ?? http.Client(),
        _baseUrl = (baseUrl ?? zernewsApiUrl).replaceAll(RegExp(r'/+$'), '');
 
