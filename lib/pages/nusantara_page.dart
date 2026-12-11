@@ -11,6 +11,7 @@ import '../widgets/freshness_badge.dart';
 import '../widgets/inset_group.dart';
 import '../widgets/pill.dart';
 import '../widgets/skeletons.dart';
+import '../widgets/slow_load_notice.dart';
 import '../widgets/state_view.dart';
 import '../widgets/zer_nav_bar.dart';
 
@@ -150,7 +151,7 @@ class _NusantaraPageState extends State<NusantaraPage> {
     if (items.isEmpty && (loading || !f.loaded.value) && error == null) {
       return const Padding(
         padding: EdgeInsets.only(top: Z.sm),
-        child: RowsSkeleton(count: 5),
+        child: Column(children: [SlowLoadNotice(), RowsSkeleton(count: 5)]),
       );
     }
     if (items.isEmpty && error != null) {

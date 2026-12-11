@@ -19,6 +19,7 @@ import '../widgets/search_filter_sheet.dart';
 import '../widgets/section_header.dart';
 import '../widgets/settings_sheet.dart';
 import '../widgets/skeletons.dart';
+import '../widgets/slow_load_notice.dart';
 import '../widgets/state_view.dart';
 import '../widgets/zer_nav_bar.dart';
 import 'detail_page.dart';
@@ -313,7 +314,7 @@ class _SearchPageState extends State<SearchPage> {
         }
         return const Padding(
           padding: EdgeInsets.only(top: Z.sm),
-          child: RowsSkeleton(count: 4),
+          child: Column(children: [SlowLoadNotice(), RowsSkeleton(count: 4)]),
         );
       case SearchStatus.results:
         return _results(context);

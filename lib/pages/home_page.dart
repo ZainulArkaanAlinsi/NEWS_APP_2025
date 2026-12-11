@@ -20,6 +20,7 @@ import '../widgets/search_field.dart';
 import '../widgets/section_header.dart';
 import '../widgets/settings_sheet.dart';
 import '../widgets/skeletons.dart';
+import '../widgets/slow_load_notice.dart';
 import '../widgets/state_view.dart';
 import '../widgets/zer_nav_bar.dart';
 
@@ -115,6 +116,7 @@ class _HomePageState extends State<HomePage> {
         padding: EdgeInsets.only(top: Z.lg),
         child: Column(
           children: [
+            SlowLoadNotice(),
             HeroSkeleton(),
             SizedBox(height: Z.sectionGap),
             RowsSkeleton(),

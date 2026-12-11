@@ -10,6 +10,7 @@ import 'package:zernews/utils/formatting.dart';
 import 'package:zernews/utils/onboarding_store.dart';
 import 'package:zernews/widgets/article_row.dart';
 import 'package:zernews/widgets/freshness_badge.dart';
+import 'package:zernews/widgets/slow_load_notice.dart';
 import 'package:zernews/widgets/state_view.dart';
 
 // All articles and times here are SYNTHETIC test data.
@@ -150,6 +151,31 @@ void main() {
       expect(find.text('Tidak ada hasil'), findsOneWidget);
       expect(find.textContaining('"xyz"'), findsOneWidget);
       expect(find.text('Hapus filter'), findsOneWidget);
+    });
+  });
+
+  group('SlowLoadNotice', () {
+    testWidgets('stays hidden at first, explains the wait after 5 seconds', (
+      tester,
+    ) async {
+      await tester.pumpWidget(host(const SlowLoadNotice()));
+      expect(find.text(SlowLoadNotice.message), findsNothing);
+
+      await tester.pump(const Duration(milliseconds: 4900));
+      expect(find.text(SlowLoadNotice.message), findsNothing);
+
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text(SlowLoadNotice.message), findsOneWidget);
+    });
+
+    testWidgets('removed before the delay never shows and leaves no timer', (
+      tester,
+    ) async {
+      await tester.pumpWidget(host(const SlowLoadNotice()));
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpWidget(host(const SizedBox()));
+      await tester.pump(const Duration(seconds: 10));
+      expect(find.text(SlowLoadNotice.message), findsNothing);
     });
   });
 
